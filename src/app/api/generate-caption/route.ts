@@ -1,49 +1,177 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from "next/server";
+import {
+  generateCustomDakwahCaption,
+  findRelevantDalilPair,
+  DEFAULT_HASHTAGS,
+} from "@/lib/islamicTemplates";
 
-export async function POST(req: Request) {
-  const { topic } = await req.json()
-  const t = (topic || "ibu").toLowerCase()
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { topic } = body;
 
-  let caption = ""
+    if (!topic || typeof topic !== "string") {
+      return NextResponse.json(
+        { error: "Tema ceramah harus diisi" },
+        { status: 400 }
+      );
+    }
 
-  if (t.includes("lisan") || t.includes("lidah") || t.includes("ghibah")) {
-    caption = `Assalamu'alaikum Sahabat Cahaya Humaira Jambi 🌸
+    // SECURITY: Only use server-side environment variable
+    const geminiKey = process.env.GEMINI_API_KEY || "";
 
-Menjaga lisan adalah akhlak mulia seorang muslimah.
+    if (geminiKey) {
+      // ── Gunakan Gemini AI ──────────────────────────────────────────────
+      const promptText = `Kamu adalah penyusun konten dakwah untuk akun "Cahaya Humaira".
+Buat caption dakwah tentang tema: "${topic}".
 
-Allah berfirman:
-"Hai orang-orang yang beriman, bertakwalah kamu kepada Allah dan katakanlah perkataan yang benar, niscaya Allah memperbaiki bagimu amalan-amalanmu" 
-(QS. Al-Ahzab: 70-71) Artinya: Berkata benar itu memperbaiki amal kita.
+═══ FORMAT WAJIB (ikuti persis) ═══
 
-Rasulullah bersabda:
-"Barangsiapa beriman kepada Allah dan hari akhir, hendaklah ia berkata baik atau diam" (HR. Bukhari & Muslim)
+Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
 
-Yuk jaga lisan kita dari ghibah dan dusta ya ukhti!
+[Paragraf penjelasan tema "${topic}" sekitar 60-80 kata, bahasa santun, hangat, dan menyentuh hati. Sapaan: "Saudaraku seiman yang dirahmati Allah".]
 
-#CahayaHumaira #JagaLisan #DakwahMuslimah #JambiMengaji`
-  } else if (t.includes("riba") || t.includes("hutang")) {
-    caption = `Bahaya Riba Sahabat Cahaya Humaira 🌸
+Dalil Al-Qur'an:
+[Teks Arab ayat Al-Qur'an]
+"[Terjemahan bahasa Indonesia]" (QS. [Nama Surah]: [Nomor Ayat])
 
-Allah berfirman:
-"Padahal Allah telah menghalalkan jual beli dan mengharamkan riba" (QS. Al-Baqarah: 275)
+Dalil Sunnah:
+[Teks Arab hadis jika tersedia]
+Rasulullah ﷺ bersabda: "[Terjemahan bahasa Indonesia]" (HR. [Nama Kitab] no. [Nomor Hadis], [Derajat: Sahih/Hasan])
 
-Riba menghancurkan keberkahan rezeki kita.
+Penjelasan:
+[Penjelasan singkat 2-3 kalimat tentang hubungan dalil-dalil di atas dengan tema "${topic}", berdasarkan pemahaman para sahabat Nabi ﷺ dan ulama Ahlus Sunnah.]
 
-#CahayaHumaira #AntiRiba #JambiMengaji`
-  } else {
-    caption = `Assalamu'alaikum Sahabat Cahaya Humaira Jambi 🌸
+[Kalimat penutup singkat yang mengajak amal.]
 
-Hari ini tema: ${topic}
+Barakallahu fiikum.
 
-Allah berfirman:
-"Dan barang siapa bertakwa kepada Allah, niscaya Allah akan memberikan jalan keluar baginya" (QS. At-Talaq: 2-3)
+═══ INSTRUKSI PEMILIHAN DALIL ═══
 
-Semoga Allah mudahkan urusan kita semua.
+1. Dalil Al-Qur'an:
+   - Pilih ayat yang BENAR-BENAR berkaitan langsung dengan tema "${topic}".
+   - Tulis teks Arab yang benar (bukan karangan).
+   - Cantumkan nama surah dan nomor ayat yang tepat.
+   - Tulis terjemahan bahasa Indonesia yang akurat.
 
-Hadits: "Sebaik-baik kalian adalah yang belajar Al-Quran dan mengajarkannya" (HR. Bukhari)
+2. Dalil Sunnah:
+   - Pilih hadis yang BENAR-BENAR berkaitan dengan tema "${topic}".
+   - Utamakan hadis sahih atau hasan.
+   - Cantumkan nama kitab hadis (Bukhari, Muslim, Tirmidzi, Abu Dawud, dll).
+   - Cantumkan nomor hadis HANYA jika benar-benar yakin dengan nomornya.
+   - Jika tidak yakin dengan nomor hadis, tulis nama kitab dan perawi saja tanpa nomor.
+   - Cantumkan derajat hadis (Sahih/Hasan).
+   - Tulis teks Arab hadis jika tersedia dan terverifikasi.
 
-#CahayaHumaira #DakwahMuslimah #JambiMengaji #${topic.replace(/\s+/g,'')}`
+3. Penjelasan:
+   - Ikuti pemahaman para sahabat, tabi'in, dan ulama Ahlus Sunnah.
+   - Jika mengutip tafsir, sebutkan nama mufassir jika bisa diverifikasi.
+   - Jangan membuat penafsiran bebas yang bertentangan dengan pemahaman Salafus Shalih.
+
+═══ LARANGAN KERAS ═══
+
+- JANGAN mengarang teks Arab Al-Qur'an atau hadis.
+- JANGAN mengarang nomor ayat, nomor hadis, atau status kesahihan yang tidak yakin.
+- JANGAN gunakan QS. At-Talaq: 2-3 kecuali topiknya memang tentang talak.
+- JANGAN menyebut nama sahabat atau ulama tanpa dasar yang jelas.
+- JANGAN menampilkan hadis daif sebagai sahih.
+- Jika tidak yakin dengan sebuah dalil spesifik, pilih dalil lain yang lebih masyhur dan pasti kebenarannya.
+- Jika teks Arab hadis tidak dapat diverifikasi, boleh tidak menyertakan teks Arab-nya, cukup terjemahan dan sumber.
+
+═══ TARGET ═══
+- Total caption sekitar 150-200 kata (termasuk pembuka dan penutup).
+- JANGAN menambahkan hashtag.
+- Bahasa Indonesia yang baik dan benar.`;
+
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: {
+                temperature: 0.3,
+                maxOutputTokens: 1500,
+              },
+            }),
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+
+        // Handle API-level errors
+        if (!geminiRes.ok || geminiData.error) {
+          const errMsg = geminiData.error?.message || "Gemini API error";
+          console.error("[generate-caption] Gemini error:", errMsg);
+          throw new Error(errMsg);
+        }
+
+        const generatedText =
+          geminiData.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+        if (!generatedText) {
+          throw new Error("Gemini mengembalikan teks kosong.");
+        }
+
+        // Tambahkan hashtag
+        const captionWithHashtags =
+          generatedText.trim() + "\n\n" + DEFAULT_HASHTAGS.join(" ");
+
+        // Ambil dalil dari database lokal sebagai referensi sidebar
+        const localPair = findRelevantDalilPair(topic);
+
+        return NextResponse.json({
+          caption: captionWithHashtags,
+          title: `🌸 ${topic} | Cahaya Humaira`,
+          source: "gemini",
+          dalilQuran: localPair.quran,
+          dalilHadith: localPair.hadith,
+          verificationNote:
+            "Caption dihasilkan oleh Gemini AI. Dalil di sidebar berasal dari database terverifikasi. Silakan periksa kembali referensi dalil dalam caption sebelum digunakan.",
+        });
+      } catch (geminiErr: any) {
+        // Gemini gagal → fallback lokal
+        console.warn(
+          "[generate-caption] Gemini gagal, beralih ke fallback lokal:",
+          geminiErr?.message
+        );
+
+        const fallback = generateCustomDakwahCaption(topic);
+        return NextResponse.json({
+          caption: fallback.caption + "\n\n" + DEFAULT_HASHTAGS.join(" "),
+          title: fallback.title,
+          dalil: fallback.dalil,
+          dalilQuran: fallback.dalilQuran,
+          dalilHadith: fallback.dalilHadith,
+          source: "fallback",
+          warning:
+            "Gemini API tidak tersedia. Caption dibuat dari basis data dalil terverifikasi.",
+        });
+      }
+    } else {
+      // ── Tidak ada API key → fallback lokal ──────────────────────────────
+      const fallback = generateCustomDakwahCaption(topic);
+      return NextResponse.json({
+        caption: fallback.caption + "\n\n" + DEFAULT_HASHTAGS.join(" "),
+        title: fallback.title,
+        dalil: fallback.dalil,
+        dalilQuran: fallback.dalilQuran,
+        dalilHadith: fallback.dalilHadith,
+        source: "fallback",
+        warning:
+          "GEMINI_API_KEY belum dikonfigurasi. Caption dibuat dari basis data dalil terverifikasi.",
+      });
+    }
+  } catch (err: any) {
+    return NextResponse.json(
+      {
+        error: "Server error",
+        details: err?.message || "Internal server error",
+      },
+      { status: 500 }
+    );
   }
-
-  return NextResponse.json({ caption })
 }
