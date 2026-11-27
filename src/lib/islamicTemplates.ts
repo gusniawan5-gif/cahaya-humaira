@@ -2,206 +2,726 @@ import { DakwahTheme } from "@/types";
 
 export const DEFAULT_HASHTAGS = [
   "#CahayaHumaira",
-  "#DakwahMuslimah",
+  "#DakwahSunnah",
+  "#AdabAkhlak",
   "#JambiMengaji",
   "#CeramahHarian",
-  "#MuslimahSholehah",
-  "#HijrahSantun",
   "#KeluargaSakinah",
-  "#SeputarMuslimah",
 ];
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Tipe Data Dalil Terverifikasi
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export interface VerifiedDalilQuran {
+  type: "quran";
+  arabic: string;
+  translation: string;
+  surah: string;
+  ayat: number | string; // e.g. 153 or "2-3"
+  source: string; // e.g. "QS. Al-Baqarah: 153"
+  explanation?: string;
+}
+
+export interface VerifiedDalilHadith {
+  type: "hadith";
+  arabic?: string;
+  translation: string;
+  kitab: string; // e.g. "Sahih Bukhari"
+  nomorHadis?: string; // e.g. "6018"
+  derajat: "Sahih" | "Hasan" | "Sahih li ghairihi";
+  mukharrij?: string; // e.g. "Al-Imam al-Bukhari dan Muslim"
+  source: string; // e.g. "HR. Bukhari no. 6018 dan Muslim no. 47 (Sahih)"
+  explanation?: string;
+}
+
+export type VerifiedDalil = VerifiedDalilQuran | VerifiedDalilHadith;
+
+/** Pasangan dalil per topik: 1 Qur'an + 1 Hadis */
+export interface TopicDalilPair {
+  topicLabel: string;
+  keywords: string[];
+  quran: VerifiedDalilQuran;
+  hadith: VerifiedDalilHadith;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Basis Data Dalil Terverifikasi (20 Pasangan Topik)
+// Mengutamakan dalil yang masyhur & mutawatir, referensi dapat diperiksa.
+// TIDAK menjadikan QS. At-Talaq 2-3 sebagai default.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const DALIL_DATABASE: TopicDalilPair[] = [
+  {
+    topicLabel: "Sabar & Keteguhan Hati",
+    keywords: ["sabar", "kesabaran", "musibah", "cobaan", "ujian", "kehilangan", "duka", "keutamaan sabar"],
+    quran: {
+      type: "quran",
+      arabic: "يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوا اسْتَعِيْنُوْا بِالصَّبْرِ وَالصَّلٰوةِ ۗ اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ",
+      translation: "Wahai orang-orang yang beriman! Mohonlah pertolongan (kepada Allah) dengan sabar dan salat. Sungguh, Allah beserta orang-orang yang sabar.",
+      surah: "Al-Baqarah",
+      ayat: 153,
+      source: "QS. Al-Baqarah: 153",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "عَجَبًا لِأَمْرِ الْمُؤْمِنِ إِنَّ أَمْرَهُ كُلَّهُ خَيْرٌ",
+      translation: "Sungguh menakjubkan urusan seorang mukmin, semua urusannya adalah baik baginya. Jika ia mendapatkan kelapangan ia bersyukur, maka itu baik baginya. Dan jika ia ditimpa kesulitan ia bersabar, maka itu pun baik baginya. Dan yang demikian itu tidak dimiliki kecuali oleh seorang mukmin.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2999",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2999 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Akhlak & Budi Pekerti",
+    keywords: ["akhlak", "adab", "budi pekerti", "moral", "santun", "sopan", "karakter", "akhlak mulia", "perangai"],
+    quran: {
+      type: "quran",
+      arabic: "وَاِنَّكَ لَعَلٰى خُلُقٍ عَظِيْمٍ",
+      translation: "Dan sesungguhnya engkau benar-benar berbudi pekerti yang luhur.",
+      surah: "Al-Qalam",
+      ayat: 4,
+      source: "QS. Al-Qalam: 4",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "إِنَّ مِنْ أَحَبِّكُمْ إِلَيَّ وَأَقْرَبِكُمْ مِنِّي مَجْلِسًا يَوْمَ الْقِيَامَةِ أَحَاسِنُكُمْ أَخْلاَقًا",
+      translation: "Sesungguhnya orang yang paling aku cintai di antara kalian dan paling dekat tempat duduknya denganku pada hari kiamat adalah yang paling baik akhlaknya.",
+      kitab: "Jami' at-Tirmidzi",
+      nomorHadis: "2018",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam at-Tirmidzi",
+      source: "HR. Tirmidzi no. 2018 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Ikhlas & Kemurnian Niat",
+    keywords: ["ikhlas", "keikhlasan", "niat", "riya", "pamer", "hanya karena allah", "lillahi", "amalan niat"],
+    quran: {
+      type: "quran",
+      arabic: "وَمَآ اُمِرُوْٓا اِلَّا لِيَعْبُدُوا اللّٰهَ مُخْلِصِيْنَ لَهُ الدِّيْنَ",
+      translation: "Padahal mereka hanya diperintah menyembah Allah dengan ikhlas menaati-Nya semata-mata karena (menjalankan) agama.",
+      surah: "Al-Bayyinah",
+      ayat: 5,
+      source: "QS. Al-Bayyinah: 5",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      translation: "Sesungguhnya setiap amalan tergantung pada niatnya, dan setiap orang akan mendapatkan balasan sesuai dengan apa yang ia niatkan.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "1 (Bukhari), 1907 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 1 dan Muslim no. 1907 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Menjaga Lisan & Tutur Kata",
+    keywords: ["lisan", "menjaga lisan", "bicara", "perkataan", "ucapan", "lidah", "diam", "kata baik"],
+    quran: {
+      type: "quran",
+      arabic: "وَقُلْ لِّعِبَادِيْ يَقُوْلُوا الَّتِيْ هِيَ اَحْسَنُ",
+      translation: "Dan katakanlah kepada hamba-hamba-Ku, hendaklah mereka mengucapkan perkataan yang lebih baik (benar).",
+      surah: "Al-Isra'",
+      ayat: 53,
+      source: "QS. Al-Isra': 53",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+      translation: "Barangsiapa yang beriman kepada Allah dan hari akhir, hendaklah ia berkata yang baik atau diam.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "6018 (Bukhari), 47 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 6018 dan Muslim no. 47 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Tawakal & Berserah Diri",
+    keywords: ["tawakal", "tawakkal", "berserah diri", "pasrah", "ikhtiar", "kuasa allah", "takdir"],
+    quran: {
+      type: "quran",
+      arabic: "فَاِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللّٰهِ ۗ اِنَّ اللّٰهَ يُحِبُّ الْمُتَوَكِّلِيْنَ",
+      translation: "Kemudian, apabila engkau telah membulatkan tekad, maka bertawakallah kepada Allah. Sungguh, Allah mencintai orang-orang yang bertawakal.",
+      surah: "Ali 'Imran",
+      ayat: 159,
+      source: "QS. Ali 'Imran: 159",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "لَوْ أَنَّكُمْ تَتَوَكَّلُونَ عَلَى اللَّهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُمْ كَمَا يَرْزُقُ الطَّيْرَ تَغْدُو خِمَاصًا وَتَرُوحُ بِطَانًا",
+      translation: "Seandainya kalian bertawakal kepada Allah dengan sebenar-benar tawakal, niscaya Dia akan memberikan rezeki kepada kalian sebagaimana Dia memberi rezeki kepada burung yang pergi di pagi hari dalam keadaan lapar dan pulang di petang hari dalam keadaan kenyang.",
+      kitab: "Jami' at-Tirmidzi",
+      nomorHadis: "2344",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam at-Tirmidzi, disahihkan oleh al-Albani",
+      source: "HR. Tirmidzi no. 2344 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Adab kepada Orang Tua",
+    keywords: ["orang tua", "ibu", "ayah", "bapak", "birrul walidain", "berbakti", "ridha orang tua", "bakti anak"],
+    quran: {
+      type: "quran",
+      arabic: "وَقَضٰى رَبُّكَ اَلَّا تَعْبُدُوْٓا اِلَّآ اِيَّاهُ وَبِالْوَالِدَيْنِ اِحْسٰنًا",
+      translation: "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.",
+      surah: "Al-Isra'",
+      ayat: 23,
+      source: "QS. Al-Isra': 23",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "رِضَا الرَّبِّ فِي رِضَا الْوَالِدِ وَسَخَطُ الرَّبِّ فِي سَخَطِ الْوَالِدِ",
+      translation: "Keridhaan Allah terletak pada keridhaan orang tua, dan kemurkaan Allah terletak pada kemurkaan orang tua.",
+      kitab: "Jami' at-Tirmidzi",
+      nomorHadis: "1899",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam at-Tirmidzi, disahihkan oleh al-Albani",
+      source: "HR. Tirmidzi no. 1899 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Syukur & Qana'ah",
+    keywords: ["syukur", "bersyukur", "nikmat", "qanaah", "qana'ah", "merasa cukup"],
+    quran: {
+      type: "quran",
+      arabic: "لَئِنْ شَكَرْتُمْ لَاَزِيْدَنَّكُمْ وَلَئِنْ كَفَرْتُمْ اِنَّ عَذَابِيْ لَشَدِيْدٌ",
+      translation: "Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu, tetapi jika kamu mengingkari (nikmat-Ku), maka pasti azab-Ku sangat berat.",
+      surah: "Ibrahim",
+      ayat: 7,
+      source: "QS. Ibrahim: 7",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "انْظُرُوا إِلَى مَنْ أَسْفَلَ مِنْكُمْ وَلاَ تَنْظُرُوا إِلَى مَنْ هُوَ فَوْقَكُمْ فَهُوَ أَجْدَرُ أَنْ لاَ تَزْدَرُوا نِعْمَةَ اللَّهِ",
+      translation: "Lihatlah orang yang berada di bawah kalian, dan jangan melihat orang yang berada di atas kalian. Yang demikian itu lebih pantas agar kalian tidak meremehkan nikmat Allah.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2963",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2963 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Taubat & Istighfar",
+    keywords: ["taubat", "istighfar", "dosa", "ampunan", "khilaf", "bertaubat", "kembali kepada allah"],
+    quran: {
+      type: "quran",
+      arabic: "قُلْ يٰعِبَادِيَ الَّذِيْنَ اَسْرَفُوْا عَلٰٓى اَنْفُسِهِمْ لَا تَقْنَطُوْا مِنْ رَّحْمَةِ اللّٰهِ ۗ اِنَّ اللّٰهَ يَغْفِرُ الذُّنُوْبَ جَمِيْعًا",
+      translation: "Katakanlah, 'Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri! Janganlah kamu berputus asa dari rahmat Allah. Sesungguhnya Allah mengampuni dosa-dosa semuanya.'",
+      surah: "Az-Zumar",
+      ayat: 53,
+      source: "QS. Az-Zumar: 53",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "يَا أَيُّهَا النَّاسُ تُوبُوا إِلَى اللَّهِ فَإِنِّي أَتُوبُ فِي الْيَوْمِ إِلَيْهِ مِائَةَ مَرَّةٍ",
+      translation: "Wahai manusia, bertaubatlah kepada Allah, karena sesungguhnya aku bertaubat kepada-Nya seratus kali dalam sehari.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2702",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2702 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Istiqomah di Jalan Kebenaran",
+    keywords: ["istiqomah", "istiqamah", "konsisten", "hijrah", "teguh iman", "bertahan"],
+    quran: {
+      type: "quran",
+      arabic: "اِنَّ الَّذِيْنَ قَالُوْا رَبُّنَا اللّٰهُ ثُمَّ اسْتَقَامُوْا تَتَنَزَّلُ عَلَيْهِمُ الْمَلٰٓئِكَةُ اَلَّا تَخَافُوْا وَلَا تَحْزَنُوْا",
+      translation: "Sesungguhnya orang-orang yang berkata, 'Tuhan kami adalah Allah' kemudian mereka meneguhkan pendirian mereka (istiqomah), maka malaikat-malaikat akan turun kepada mereka (dengan berkata), 'Janganlah kamu merasa takut dan janganlah kamu bersedih hati.'",
+      surah: "Fussilat",
+      ayat: 30,
+      source: "QS. Fussilat: 30",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "قُلْ آمَنْتُ بِاللَّهِ ثُمَّ اسْتَقِمْ",
+      translation: "Katakanlah: 'Aku beriman kepada Allah,' kemudian beristiqomahlah.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "38",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 38 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Dzikir & Ketenangan Hati",
+    keywords: ["dzikir", "mengingat allah", "zikir", "tenang", "ketenangan", "damai", "tahajjud", "doa"],
+    quran: {
+      type: "quran",
+      arabic: "اَلَا بِذِكْرِ اللّٰهِ تَطْمَئِنُّ الْقُلُوْبُ",
+      translation: "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.",
+      surah: "Ar-Ra'd",
+      ayat: 28,
+      source: "QS. Ar-Ra'd: 28",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لاَ يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ",
+      translation: "Perumpamaan orang yang mengingat Rabb-nya dengan orang yang tidak mengingat Rabb-nya adalah seperti orang hidup dan orang mati.",
+      kitab: "Sahih al-Bukhari",
+      nomorHadis: "6407",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari",
+      source: "HR. Bukhari no. 6407 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Kasih Sayang & Ukhuwah Islamiyah",
+    keywords: ["ukhuwah", "persaudaraan", "kasih sayang", "memaafkan", "silaturahmi", "rukun"],
+    quran: {
+      type: "quran",
+      arabic: "اِنَّمَا الْمُؤْمِنُوْنَ اِخْوَةٌ فَاَصْلِحُوْا بَيْنَ اَخَوَيْكُمْ",
+      translation: "Sesungguhnya orang-orang mukmin itu bersaudara, karena itu damaikanlah antara kedua saudaramu.",
+      surah: "Al-Hujurat",
+      ayat: 10,
+      source: "QS. Al-Hujurat: 10",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+      translation: "Tidak sempurna iman salah seorang di antara kalian sampai ia mencintai untuk saudaranya apa yang ia cintai untuk dirinya sendiri.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "13 (Bukhari), 45 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 13 dan Muslim no. 45 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Kejujuran & Amanah",
+    keywords: ["jujur", "kejujuran", "amanah", "terpercaya", "lurus", "benar"],
+    quran: {
+      type: "quran",
+      arabic: "يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوا اتَّقُوا اللّٰهَ وَكُوْنُوْا مَعَ الصّٰدِقِيْنَ",
+      translation: "Wahai orang-orang yang beriman! Bertakwalah kepada Allah, dan bersamalah kamu dengan orang-orang yang benar.",
+      surah: "At-Taubah",
+      ayat: 119,
+      source: "QS. At-Taubah: 119",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "عَلَيْكُمْ بِالصِّدْقِ فَإِنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ وَإِنَّ الْبِرَّ يَهْدِي إِلَى الْجَنَّةِ",
+      translation: "Hendaklah kalian senantiasa bersikap jujur, karena sesungguhnya kejujuran itu membawa kepada kebaikan, dan kebaikan itu membawa ke surga.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "6094 (Bukhari), 2607 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 6094 dan Muslim no. 2607 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Rendah Hati & Menjauhi Sombong",
+    keywords: ["tawadhu", "tawadhu'", "rendah hati", "sombong", "angkuh", "ujub", "kibr"],
+    quran: {
+      type: "quran",
+      arabic: "وَلَا تُصَعِّرْ خَدَّكَ لِلنَّاسِ وَلَا تَمْشِ فِي الْاَرْضِ مَرَحًا ۗ اِنَّ اللّٰهَ لَا يُحِبُّ كُلَّ مُخْتَالٍ فَخُوْرٍ",
+      translation: "Dan janganlah kamu memalingkan wajahmu dari manusia (karena sombong) dan janganlah berjalan di bumi dengan angkuh. Sungguh, Allah tidak menyukai orang-orang yang sombong dan membanggakan diri.",
+      surah: "Luqman",
+      ayat: 18,
+      source: "QS. Luqman: 18",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ وَمَا زَادَ اللَّهُ عَبْدًا بِعَفْوٍ إِلاَّ عِزًّا وَمَا تَوَاضَعَ أَحَدٌ لِلَّهِ إِلاَّ رَفَعَهُ اللَّهُ",
+      translation: "Tidaklah sedekah itu mengurangi harta. Tidaklah Allah menambahkan kepada seorang hamba sikap pemaaf melainkan kemuliaan. Dan tidaklah seseorang merendahkan diri karena Allah melainkan Allah akan meninggikan derajatnya.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2588",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2588 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Menuntut Ilmu",
+    keywords: ["ilmu", "menuntut ilmu", "belajar", "pengetahuan", "pemahaman", "keutamaan ilmu"],
+    quran: {
+      type: "quran",
+      arabic: "يَرْفَعِ اللّٰهُ الَّذِيْنَ اٰمَنُوْا مِنْكُمْ ۙ وَالَّذِيْنَ اُوْتُوا الْعِلْمَ دَرَجٰتٍ",
+      translation: "Allah akan meninggikan orang-orang yang beriman di antaramu dan orang-orang yang diberi ilmu pengetahuan beberapa derajat.",
+      surah: "Al-Mujadalah",
+      ayat: 11,
+      source: "QS. Al-Mujadalah: 11",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+      translation: "Barangsiapa menempuh jalan untuk mencari ilmu, maka Allah akan memudahkan baginya jalan menuju surga.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2699",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2699 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Shalat Berjamaah",
+    keywords: ["shalat", "sholat", "berjamaah", "jamaah", "masjid", "keutamaan shalat"],
+    quran: {
+      type: "quran",
+      arabic: "وَاَقِيْمُوا الصَّلٰوةَ وَاٰتُوا الزَّكٰوةَ وَارْكَعُوْا مَعَ الرّٰكِعِيْنَ",
+      translation: "Dan laksanakanlah salat, tunaikanlah zakat, dan rukuklah beserta orang-orang yang rukuk.",
+      surah: "Al-Baqarah",
+      ayat: 43,
+      source: "QS. Al-Baqarah: 43",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً",
+      translation: "Shalat berjamaah lebih utama daripada shalat sendirian sebanyak dua puluh tujuh derajat.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "645 (Bukhari), 650 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 645 dan Muslim no. 650 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Keutamaan Sedekah",
+    keywords: ["sedekah", "infaq", "infak", "shadaqah", "bersedekah", "memberi", "dermawan"],
+    quran: {
+      type: "quran",
+      arabic: "مَثَلُ الَّذِيْنَ يُنْفِقُوْنَ اَمْوَالَهُمْ فِيْ سَبِيْلِ اللّٰهِ كَمَثَلِ حَبَّةٍ اَنْۢبَتَتْ سَبْعَ سَنَابِلَ فِيْ كُلِّ سُنْۢبُلَةٍ مِّائَةُ حَبَّةٍ",
+      translation: "Perumpamaan orang yang menginfakkan hartanya di jalan Allah seperti sebutir biji yang menumbuhkan tujuh tangkai, pada setiap tangkai ada seratus biji.",
+      surah: "Al-Baqarah",
+      ayat: 261,
+      source: "QS. Al-Baqarah: 261",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ",
+      translation: "Tidaklah sedekah itu mengurangi harta.",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2588",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2588 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Tauhid & Mengesakan Allah",
+    keywords: ["tauhid", "syirik", "mengesakan allah", "la ilaha illallah", "aqidah", "akidah"],
+    quran: {
+      type: "quran",
+      arabic: "قُلْ هُوَ اللّٰهُ اَحَدٌ ۚ اَللّٰهُ الصَّمَدُ ۚ لَمْ يَلِدْ ۙ وَلَمْ يُوْلَدْ ۙ وَلَمْ يَكُنْ لَّهٗ كُفُوًا اَحَدٌ",
+      translation: "Katakanlah (Muhammad), 'Dialah Allah, Yang Maha Esa. Allah tempat meminta segala sesuatu. (Allah) tidak beranak dan tidak pula diperanakkan. Dan tidak ada sesuatu yang setara dengan Dia.'",
+      surah: "Al-Ikhlas",
+      ayat: "1-4",
+      source: "QS. Al-Ikhlas: 1-4",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "حَقُّ اللَّهِ عَلَى الْعِبَادِ أَنْ يَعْبُدُوهُ وَلاَ يُشْرِكُوا بِهِ شَيْئًا",
+      translation: "Hak Allah atas hamba-hamba-Nya adalah agar mereka beribadah kepada-Nya dan tidak menyekutukan-Nya dengan sesuatu apapun.",
+      kitab: "Sahih al-Bukhari dan Sahih Muslim",
+      nomorHadis: "2856 (Bukhari), 30 (Muslim)",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam al-Bukhari dan Muslim",
+      source: "HR. Bukhari no. 2856 dan Muslim no. 30 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Bahaya Ghibah & Namimah",
+    keywords: ["ghibah", "namimah", "adu domba", "membicarakan", "menggunjing", "gosip"],
+    quran: {
+      type: "quran",
+      arabic: "وَلَا يَغْتَبْ بَّعْضُكُمْ بَعْضًا ۗ اَيُحِبُّ اَحَدُكُمْ اَنْ يَّأْكُلَ لَحْمَ اَخِيْهِ مَيْتًا فَكَرِهْتُمُوْهُ",
+      translation: "Dan janganlah ada di antara kamu yang menggunjing sebagian yang lain. Apakah ada di antara kamu yang suka memakan daging saudaranya yang sudah mati? Tentu kamu merasa jijik.",
+      surah: "Al-Hujurat",
+      ayat: 12,
+      source: "QS. Al-Hujurat: 12",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "أَتَدْرُونَ مَا الْغِيبَةُ قَالُوا اللَّهُ وَرَسُولُهُ أَعْلَمُ قَالَ ذِكْرُكَ أَخَاكَ بِمَا يَكْرَهُ",
+      translation: "Tahukah kalian apa itu ghibah? Para sahabat menjawab: 'Allah dan Rasul-Nya lebih mengetahui.' Beliau bersabda: 'Engkau menyebut saudaramu dengan sesuatu yang ia benci.'",
+      kitab: "Sahih Muslim",
+      nomorHadis: "2589",
+      derajat: "Sahih",
+      mukharrij: "Al-Imam Muslim",
+      source: "HR. Muslim no. 2589 (Sahih)",
+    },
+  },
+  {
+    topicLabel: "Ketakwaan & Bekal Akhirat",
+    keywords: ["takwa", "taqwa", "bekal", "amal shalih", "kebaikan", "akhirat", "ibadah"],
+    quran: {
+      type: "quran",
+      arabic: "وَتَزَوَّدُوْا فَاِنَّ خَيْرَ الزَّادِ التَّقْوٰى ۖ وَاتَّقُوْنِ يٰٓاُولِي الْاَلْبَابِ",
+      translation: "Berbekallah, dan sesungguhnya sebaik-baik bekal adalah takwa. Dan bertakwalah kepada-Ku wahai orang-orang yang mempunyai akal sehat.",
+      surah: "Al-Baqarah",
+      ayat: 197,
+      source: "QS. Al-Baqarah: 197",
+    },
+    hadith: {
+      type: "hadith",
+      arabic: "اتَّقِ اللَّهِ حَيْثُمَا كُنْتَ وَأَتْبِعِ السَّيِّئَةَ الْحَسَنَةَ تَمْحُهَا وَخَالِقِ النَّاسَ بِخُلُقٍ حَسَنٍ",
+      translation: "Bertakwalah kepada Allah di mana saja kamu berada, iringilah keburukan dengan kebaikan niscaya kebaikan itu akan menghapusnya, dan pergaulilah manusia dengan akhlak yang baik.",
+      kitab: "Jami' at-Tirmidzi",
+      nomorHadis: "1987",
+      derajat: "Hasan",
+      mukharrij: "Al-Imam at-Tirmidzi, dihasankan oleh al-Albani",
+      source: "HR. Tirmidzi no. 1987 (Hasan)",
+    },
+  },
+];
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PRESET THEMES (6 tema dengan caption siap pakai) — Kompatibel dengan DakwahTheme
+// ═══════════════════════════════════════════════════════════════════════════════
 
 export const PRESET_THEMES: DakwahTheme[] = [
   {
-    id: "sabar-muslimah",
+    id: "sabar-keteguhan",
     name: "Sabar & Keteguhan Hati",
     emoji: "🌸",
-    description: "Ketenangan hati di kala diuji, keikhlasan seorang muslimah saat badai datang.",
+    description: "Ketenangan hati di kala diuji, keikhlasan seorang mukmin saat menghadapi takdir Allah.",
     dalil: {
-      arabic: "يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوا اسْتَعِيْنُوْا بِالصَّبْرِ وَالصَّلٰوةِ ۗ اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ",
-      translation:
-        "Wahai orang-orang yang beriman! Mohonlah pertolongan (kepada Allah) dengan sabar dan salat. Sungguh, Allah beserta orang-orang yang sabar.",
+      arabic: "يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوا اسْتَعِيْنُوْا بِالصَّبْرِ وَالصَّلٰوةِ ۗ اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ",
+      translation: "Wahai orang-orang yang beriman! Mohonlah pertolongan (kepada Allah) dengan sabar dan salat. Sungguh, Allah beserta orang-orang yang sabar.",
       source: "QS. Al-Baqarah: 153",
     },
-    sampleCaption: `Bismillahirrohmanirrohim... Assalamu'alaikum warohmatullah duhai saudariku tersayang di ranah Jambi nan bertuah.
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
 
-Bagaimana kabar hatimu hari ini, shalihah? Terkadang lelah itu menyapa tanpa permisi. Air mata menetes lirih di sudut sajadah, menanggung beban yang tak sempat terucap pada sesiapa. Namun ingatlah nak, pundakmu memang rapuh, tapi rahmat Allah amatlah luas tiada bertepi.
+Saudaraku seiman yang dirahmati Allah, kehidupan di dunia ini tidak luput dari pasang surut ujian. Terkadang hati merasa gundah dan langkah terasa berat menanggung beban yang tak terucapkan. Namun ingatlah, setiap kesedihan, keletihan, dan rasa sakit yang menimpa seorang mukmin adalah sarana penggugur dosa dan pengangkat derajat di sisi Allah Azza wa Jalla.
 
-Umi ingin mengingatkan, ujian ini bukan tanda Allah menjauhimu, melainkan pelukan hangat agar engkau semakin mendekat. Setiap desah sabarmu adalah tabungan pahala yang sedang Allah tenun dengan begitu indah di surga-Nya kelak.
+Dalil Al-Qur'an:
+"Wahai orang-orang yang beriman! Mohonlah pertolongan (kepada Allah) dengan sabar dan salat. Sungguh, Allah beserta orang-orang yang sabar." (QS. Al-Baqarah: 153)
 
-Dalil Penguat Hati:
-"Wahai orang-orang yang beriman! Mohonlah pertolongan dengan sabar dan salat. Sungguh, Allah beserta orang-orang yang sabar." (QS. Al-Baqarah: 153)
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Sungguh menakjubkan urusan seorang mukmin, semua urusannya adalah baik baginya. Jika ia mendapatkan kelapangan ia bersyukur, maka itu baik baginya. Dan jika ia ditimpa kesulitan ia bersabar, maka itu pun baik baginya." (HR. Muslim no. 2999, Sahih)
 
-Tersenyumlah, duhai bidadari bumi. Tarik nafas dalam-dalam, lepaskan rasa sesak itu kepada Sang Pemilik Jiwa. Semoga Allah melapangkan dadamu dan merahmati setiap langkah kecilmu hari ini.`,
+Semoga Allah meneguhkan hati kita di atas kesabaran dan ketaatan.
+
+Barakallahu fiikum.`,
   },
   {
-    id: "istiqomah-muslimah",
-    name: "Istiqomah di Jalan Hijrah",
+    id: "akhlak-adab",
+    name: "Akhlak & Adab Islami",
     emoji: "✨",
-    description: "Menjaga konsistensi ibadah, hijab syar'i, dan kelembutan tutur kata di zaman fitnah.",
+    description: "Menghiasi diri dengan tutur kata santun, keluhuran budi, dan adab yang mulia.",
     dalil: {
-      arabic: "فَاسْتَقِمْ كَمَآ اُمِرْتَ وَمَنْ تَابَ مَعَكَ",
-      translation:
-        "Maka tetaplah engkau (Muhammad) di jalan yang benar, sebagaimana telah diperintahkan kepadamu dan (juga) orang yang bertobat bersamamu.",
-      source: "QS. Hud: 112",
+      arabic: "وَاِنَّكَ لَعَلٰى خُلُقٍ عَظِيْمٍ",
+      translation: "Dan sesungguhnya engkau benar-benar berbudi pekerti yang luhur.",
+      source: "QS. Al-Qalam: 4",
     },
-    sampleCaption: `Bismillahirrohmanirrohim... Salam cinta dan peluk hangat dari Umi untuk semua saudariku pejuang hijrah di Jambi tercinta.
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
 
-Duhai shalihah kesayangan, memulai kebaikan itu memang butuh keberanian, namun bertahan di jalan istiqomah adalah perjuangan seumur hidup. Saat teman-temanmu melangkah ke arah yang berbeda, saat pandangan orang terasa menghakimi cadar atau gamis longgarmu, jangan pernah surut langkahmu.
+Saudaraku seiman yang dimuliakan Allah, keindahan Islam terpancar nyata melalui keelokan adab dan kemuliaan akhlak pemeluknya. Rasulullah ﷺ diutus untuk menyempurnakan budi pekerti yang luhur.
 
-Ingatlah betapa mahalnya mahar surga. Allah tidak menuntut kita langsung sempurna, Allah hanya melihat kesungguhan kita untuk terus bangkit setiap kali terjatuh. Bersabarlah dalam kebaikan, walau langkah terasa perlahan.
+Dalil Al-Qur'an:
+"Dan sesungguhnya engkau benar-benar berbudi pekerti yang luhur." (QS. Al-Qalam: 4)
 
-Dalil Penguat Hati:
-"Maka tetaplah engkau di jalan yang benar, sebagaimana telah diperintahkan kepadamu..." (QS. Hud: 112)
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Sesungguhnya orang yang paling aku cintai di antara kalian dan paling dekat tempat duduknya denganku pada hari kiamat adalah yang paling baik akhlaknya." (HR. Tirmidzi no. 2018, Sahih)
 
-Jangan bersedih bila jalan kebenaran terasa sepi, karena pemenangnya adalah mereka yang bertahan hingga akhir. Tetaplah anggun, santun, dan sebar kebaikan di sekelilingmu ya anakku.`,
+Semoga Allah menganugerahkan taufik untuk meneladani akhlak Nabi ﷺ.
+
+Barakallahu fiikum.`,
+  },
+  {
+    id: "ikhlas-niat",
+    name: "Ikhlas & Kemurnian Niat",
+    emoji: "🤍",
+    description: "Menjaga kemurnian amalan semata-mata mengharap ridha Allah Azza wa Jalla.",
+    dalil: {
+      arabic: "وَمَآ اُمِرُوْٓا اِلَّا لِيَعْبُدُوا اللّٰهَ مُخْلِصِيْنَ لَهُ الدِّيْنَ",
+      translation: "Padahal mereka hanya diperintah menyembah Allah dengan ikhlas menaati-Nya semata-mata karena (menjalankan) agama.",
+      source: "QS. Al-Bayyinah: 5",
+    },
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
+
+Saudaraku yang mencintai kebaikan, niat di dalam hati adalah penentu nilai amalan di hadapan Allah. Amalan yang besar bisa menjadi debu beterbangan jika terselip keinginan dipuji manusia.
+
+Dalil Al-Qur'an:
+"Padahal mereka hanya diperintah menyembah Allah dengan ikhlas menaati-Nya semata-mata karena (menjalankan) agama." (QS. Al-Bayyinah: 5)
+
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Sesungguhnya setiap amalan tergantung pada niatnya, dan setiap orang akan mendapatkan balasan sesuai dengan apa yang ia niatkan." (HR. Bukhari no. 1 dan Muslim no. 1907, Sahih)
+
+Semoga Allah menerima amal saleh kita dan membersihkan hati dari noda ketidakikhlasan.
+
+Barakallahu fiikum.`,
+  },
+  {
+    id: "menjaga-lisan",
+    name: "Menjaga Lisan & Tutur Kata",
+    emoji: "🌿",
+    description: "Keutamaan menahan lisan dari perkataan sia-sia, ghibah, dan perdebatan.",
+    dalil: {
+      arabic: "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+      translation: "Barangsiapa beriman kepada Allah dan hari akhir, hendaklah ia berkata yang baik atau diam.",
+      source: "HR. Bukhari no. 6018 dan Muslim no. 47 (Sahih)",
+    },
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
+
+Saudaraku yang dirahmati Allah, lisan adalah salah satu nikmat terbesar sekaligus ujian terberat bagi seorang hamba.
+
+Dalil Al-Qur'an:
+"Dan katakanlah kepada hamba-hamba-Ku, hendaklah mereka mengucapkan perkataan yang lebih baik (benar)." (QS. Al-Isra': 53)
+
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Barangsiapa yang beriman kepada Allah dan hari akhir, hendaklah ia berkata yang baik atau diam." (HR. Bukhari no. 6018 dan Muslim no. 47, Sahih)
+
+Semoga Allah menjaga lisan kita dari menyebarkan keburukan.
+
+Barakallahu fiikum.`,
+  },
+  {
+    id: "tawakal-ikhtiar",
+    name: "Tawakal & Berserah Diri",
+    emoji: "🌙",
+    description: "Menggantungkan segala urusan dan pengharapan hanya kepada Sang Maha Pengatur.",
+    dalil: {
+      arabic: "فَاِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللّٰهِ ۗ اِنَّ اللّٰهَ يُحِبُّ الْمُتَوَكِّلِيْنَ",
+      translation: "Kemudian, apabila engkau telah membulatkan tekad, maka bertawakallah kepada Allah. Sungguh, Allah mencintai orang-orang yang bertawakal.",
+      source: "QS. Ali 'Imran: 159",
+    },
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
+
+Saudaraku yang dimuliakan Allah, seringkali rasa cemas menyelimuti hati ketika menghadapi perkara yang rumit. Namun kita diperintahkan berikhtiar sungguh-sungguh, sedangkan hasil berada dalam genggaman Allah.
+
+Dalil Al-Qur'an:
+"Kemudian, apabila engkau telah membulatkan tekad, maka bertawakallah kepada Allah. Sungguh, Allah mencintai orang-orang yang bertawakal." (QS. Ali 'Imran: 159)
+
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Seandainya kalian bertawakal kepada Allah dengan sebenar-benar tawakal, niscaya Dia akan memberikan rezeki kepada kalian sebagaimana Dia memberi rezeki kepada burung." (HR. Tirmidzi no. 2344, Sahih)
+
+Teguhkan ikhtiarmu, lalu serahkan hasilnya kepada Allah.
+
+Barakallahu fiikum.`,
   },
   {
     id: "birrul-walidain",
-    name: "Muliakan Ibu & Orang Tua",
+    name: "Adab kepada Orang Tua",
     emoji: "🤍",
-    description: "Bakti seorang anak perempuan dan doa tulus untuk kedua orang tua tercinta.",
+    description: "Bakti tulus, kelembutan tutur kata, dan doa yang tak terputus untuk kedua orang tua.",
     dalil: {
-      arabic: "وَقَضٰى رَبُّكَ اَلَّا تَعْبُدُوْٓا اِلَّآ اِيَّاهُ وَبِالْوَالِدَيْنِ اِحْسٰنًا",
-      translation:
-        "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.",
+      arabic: "وَقَضٰى رَبُّكَ اَلَّا تَعْبُدُوْٓا اِلَّآ اِيَّاهُ وَبِالْوَالِدَيْنِ اِحْسٰنًا",
+      translation: "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.",
       source: "QS. Al-Isra': 23",
     },
-    sampleCaption: `Bismillahirrohmanirrohim... Untuk putri-putri shalihah kebanggaan keluarga di seluruh penjuru bumi Sepucuk Jambi Sembilan Lurah.
+    sampleCaption: `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
 
-Pernahkah engkau menatap guratan lelah di wajah ibumu saat beliau tertidur pulas? Atau memandang punggung ayahmu yang kian membungkuk dimakan usia? Waktu bergulir begitu cepat, sementara bakti kita seringkali tertunda oleh kesibukan duniawi.
+Saudaraku seiman yang dirahmati Allah, di antara pintu surga yang paling lapang adalah pintu bakti kepada kedua orang tua (birrul walidain).
 
-Duhai ananda, keridhaan Allah berada pada keridhaan orang tuamu. Selagi nafas mereka masih berhembus, basuhlah kaki ibumu dengan kelembutan tutur katamu. Peluk erat mereka, mintalah doa restunya, karena doa ibu adalah pintu langit yang terbuka lebar tanpa hijab.
-
-Dalil Penguat Hati:
+Dalil Al-Qur'an:
 "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak." (QS. Al-Isra': 23)
 
-Mari luangkan waktu sejenak, telepon ibu dan ayahmu hari ini, sampaikan rasa sayangmu sebelum kesempatan itu Allah ambil kembali.`,
-  },
-  {
-    id: "rezeki-berkah",
-    name: "Qana'ah & Berkahnya Rezeki",
-    emoji: "🌿",
-    description: "Menghadirkan rasa cukup, mensyukuri nafkah halal, dan menjauhi rasa iri dengki.",
-    dalil: {
-      arabic: "لَئِنْ شَكَرْتُمْ لَاَزِيْدَنَّكُمْ وَلَئِنْ كَفَرْتُمْ اِنَّ عَذَابِيْ لَشَدِيْدٌ",
-      translation:
-        "Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu, tetapi jika kamu mengingkari (nikmat-Ku), maka pasti azab-Ku sangat berat.",
-      source: "QS. Ibrahim: 7",
-    },
-    sampleCaption: `Bismillahirrohmanirrohim... Menyapa hangat saudariku para muslimah pekerja keras dan ibu rumah tangga tangguh di Kota Jambi dan sekitarnya.
+Dalil Sunnah:
+Rasulullah ﷺ bersabda: "Keridhaan Allah terletak pada keridhaan orang tua, dan kemurkaan Allah terletak pada kemurkaan orang tua." (HR. Tirmidzi no. 1899, Sahih)
 
-Seringkali mata kita silau melihat kilau kehidupan orang lain di layar ponsel. Kita lupa menghitung jutaan karunia kecil yang Allah hamparkan di meja makan dan nafas segar keluarga kita hari ini. Rezeki itu bukan seberapa banyak yang terkumpul, melainkan seberapa tenang jiwamu menerimanya.
+Mari senantiasa menyisipkan nama orang tua di setiap doa kita.
 
-Sifat qana'ah adalah perhiasan terindah seorang muslimah. Makanan sederhana yang disantap bersama canda anak dan suami dengan berkah, jauh lebih menyejukkan daripada kemewahan yang dibayangi keluh kesah.
-
-Dalil Penguat Hati:
-"Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu..." (QS. Ibrahim: 7)
-
-Alhamdulillah 'ala kulli haal. Syukuri yang ada, nikmati prosesnya, dan yakinlah rezekimu takkan pernah tertukar dengan rezeki orang lain.`,
-  },
-  {
-    id: "doa-sepertiga-malam",
-    name: "Mukjizat Tahajjud & Doa Subuh",
-    emoji: "🌙",
-    description: "Keajaiban bersimpuh di sepertiga malam terakhir saat rahmat Allah turun ke langit dunia.",
-    dalil: {
-      arabic: "وَمِنَ الَّيْلِ فَتَهَجَّدْ بِهٖ نَافِلَةً لَّكَ عَسٰٓى اَنْ يَّبْعَثَكَ رَبُّكَ مَقَامًا مَّحْمُوْدًا",
-      translation:
-        "Dan pada sebagian malam, lakukanlah salat tahajud (sebagai suatu ibadah) tambahan bagimu; mudah-mudahan Tuhanmu mengangkatmu ke tempat yang terpuji.",
-      source: "QS. Al-Isra': 79",
-    },
-    sampleCaption: `Bismillahirrohmanirrohim... Salam subuh penuh berkah untuk mutiara-mutiara shalihah di bumi Jambi nan permai.
-
-Di saat seluruh dunia terlelap dalam mimpi, ada hamba-hamba pilihan yang bangkit menyibak selimut hangat demi bersujud. Tahukah engkau wahai ananda, doa di sepertiga malam adalah anak panah yang tak pernah meleset dari sasarannya.
-
-Ketika hatimu resah menanti jodoh yang baik, ketika rezeki terasa sempit, atau saat sakit tak kunjung sembuh, tumpahkanlah semuanya di atas hamparan sajadah malam. Allah turun ke langit dunia hanya untuk mendengar rintihan tulusmu dan berjanji mengabulkan pintamu.
-
-Dalil Penguat Hati:
-"Dan pada sebagian malam, lakukanlah salat tahajud sebagai ibadah tambahan bagimu; mudah-mudahan Tuhanmu mengangkatmu ke tempat yang terpuji." (QS. Al-Isra': 79)
-
-Jadikan keheningan fajar sebagai sahabat setia hatimu. Insya Allah, cahaya ketenangan akan memancar di wajahmu sepanjang hari.`,
-  },
-  {
-    id: "menutup-aurat",
-    name: "Kemuliaan Hijab & Kehormatan",
-    emoji: "🧕",
-    description: "Keagungan muslimah yang menjaga rasa malu, kehormatan, dan menutup aurat dengan sempurna.",
-    dalil: {
-      arabic: "يٰٓاَيُّهَا النَّبِيُّ قُلْ لِّاَزْوَاجِكَ وَبَنٰتِكَ وَنِسَاۤءِ الْمُؤْمِنِيْنَ يُدْنِيْنَ عَلَيْهِنَّ مِنْ جَلَابِيْبِهِنَّ",
-      translation:
-        "Wahai Nabi! Katakanlah kepada istri-istrimu, anak-anak perempuanmu dan istri-istri orang mukmin, 'Hendaklah mereka menutupkan jilbabnya ke seluruh tubuh mereka.'",
-      source: "QS. Al-Ahzab: 59",
-    },
-    sampleCaption: `Bismillahirrohmanirrohim... Untaian nasihat penuh kasih dari Umi untuk permata-permata muslimah di Jambi dan di manapun berada.
-
-Duhai anakku yang manis, Allah menciptakanmu begitu indah dan mulia. Kerudung dan jilbabmu bukanlah kekangan, melainkan mahkota kehormatan yang menandakan engkau adalah mutiara berharga yang tak boleh disentuh sembarang tangan.
-
-Rasa malu adalah perhiasan terbaik seorang wanita. Keanggunanmu bukan diukur dari seberapa banyak mata memandang kagum padamu, melainkan dari seberapa tinggi malaikat di langit memuliakan kesucian dan ketaatanmu pada titah Ilahi.
-
-Dalil Penguat Hati:
-"Hendaklah mereka menutupkan jilbabnya ke seluruh tubuh mereka. Yang demikian itu agar mereka lebih mudah untuk dikenali, sehingga mereka tidak diganggu." (QS. Al-Ahzab: 59)
-
-Berbanggalah menjadi muslimah yang taat. Teruslah istiqomah menjaga aurat dan akhlakmu, semoga Allah himpun kita di surga Firdaus bersama ibunda Khadijah dan Aisyah.`,
+Barakallahu fiikum.`,
   },
 ];
 
-export function generateCustomDakwahCaption(topic: string, subAudience = "Muslimah Jambi"): {
+// ═══════════════════════════════════════════════════════════════════════════════
+// Fungsi Pencarian & Generator Fallback
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Mencari pasangan dalil (Qur'an + Hadis) yang paling relevan dengan tema.
+ * Jika tidak ditemukan, mengembalikan dalil ketakwaan umum (QS. Al-Baqarah: 197).
+ */
+export function findRelevantDalilPair(topic: string): TopicDalilPair {
+  const normalized = topic.toLowerCase();
+
+  // Cari kecocokan kata kunci
+  for (const pair of DALIL_DATABASE) {
+    for (const kw of pair.keywords) {
+      if (normalized.includes(kw.toLowerCase())) {
+        return pair;
+      }
+    }
+  }
+
+  // Fallback: Ketakwaan (BUKAN At-Talaq)
+  return DALIL_DATABASE[DALIL_DATABASE.length - 1]; // Ketakwaan & Bekal Akhirat
+}
+
+/**
+ * Generator Caption Dakwah format lengkap (~150-200 kata).
+ * Menyertakan: Dalil Qur'an + Dalil Sunnah + Penjelasan tema.
+ */
+export function generateCustomDakwahCaption(
+  topic: string,
+  subAudience = "Saudaraku seiman"
+): {
   title: string;
   caption: string;
-  dalil: { arabic: string; translation: string; source: string };
+  dalil: { arabic?: string; translation: string; source: string };
+  dalilQuran: VerifiedDalilQuran;
+  dalilHadith: VerifiedDalilHadith;
   hashtags: string[];
 } {
-  // Check if topic matches preset
-  const matched = PRESET_THEMES.find(
-    (t) => t.name.toLowerCase().includes(topic.toLowerCase()) || topic.toLowerCase().includes(t.name.toLowerCase())
+  const cleanTopic = topic.trim();
+
+  // Cek apakah cocok dengan preset
+  const matchedPreset = PRESET_THEMES.find(
+    (t) =>
+      t.name.toLowerCase() === cleanTopic.toLowerCase() ||
+      cleanTopic.toLowerCase().includes(t.name.toLowerCase())
   );
 
-  if (matched) {
+  // Cari pasangan dalil
+  const pair = findRelevantDalilPair(cleanTopic);
+
+  if (matchedPreset) {
     return {
-      title: `${matched.emoji} ${matched.name} | Cahaya Humaira`,
-      caption: `${matched.sampleCaption}\n\n${DEFAULT_HASHTAGS.join(" ")}`,
-      dalil: matched.dalil,
+      title: `${matchedPreset.emoji} ${matchedPreset.name} | Cahaya Humaira`,
+      caption: matchedPreset.sampleCaption,
+      dalil: {
+        arabic: matchedPreset.dalil.arabic,
+        translation: matchedPreset.dalil.translation,
+        source: matchedPreset.dalil.source,
+      },
+      dalilQuran: pair.quran,
+      dalilHadith: pair.hadith,
       hashtags: DEFAULT_HASHTAGS,
     };
   }
 
-  // Synthesize tailored Islamic dakwah caption (~150 words) with warm motherly Jambi tone
-  const dalilDb = [
-    {
-      arabic: "وَمَن يَتَّقِ ٱللَّهَ يَجْعَل لَّهُۥ مَخْرَجًا وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ",
-      translation: "Barangsiapa bertakwa kepada Allah niscaya Dia akan membukakan jalan keluar baginya, dan Dia memberinya rezeki dari arah yang tidak disangka-sangkanya.",
-      source: "QS. At-Talaq: 2-3",
-    },
-    {
-      arabic: "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
-      translation: "Sesungguhnya beserta kesulitan ada kemudahan.",
-      source: "QS. Al-Insyirah: 6",
-    },
-    {
-      arabic: "الدُّنْيَا مَتَاعٌ وَخَيْرُ مَتَاعِ الدُّنْيَا الْمَرْأَةُ الصَّالِحَةُ",
-      translation: "Dunia adalah perhiasan, dan sebaik-baik perhiasan dunia adalah wanita yang shalihah.",
-      source: "HR. Muslim no. 1467",
-    },
-  ];
+  // Sintesis caption baru dengan format lengkap
+  const synthesizedCaption = `Bismillahirrahmanirrahim.
+Assalamu'alaikum warahmatullahi wabarakatuh.
 
-  const pickedDalil = dalilDb[Math.floor(Math.random() * dalilDb.length)];
+${subAudience} yang dirahmati Allah Azza wa Jalla, perbincangan mengenai "${cleanTopic}" adalah pengingat berharga bagi hati yang seringkali terlena oleh hiruk-pikuk dunia. Setiap nilai kebaikan yang kita tanamkan dengan sungguh-sungguh akan menjadi penuntun langkah menuju ketenteraman jiwa dan keridhaan Ilahi.
 
-  const synthesizedCaption = `Bismillahirrohmanirrohim... Salam rindu dan peluk sayang dari Umi untuk semua saudariku ${subAudience} nan anggun hatinya.
+Dalil Al-Qur'an:
+${pair.quran.arabic}
+"${pair.quran.translation}" (${pair.quran.source})
 
-Hari ini hati Umi tergerak untuk berbincang lembut mengenai "${topic}". Seringkali kita merasa sendiri menapaki liku-liku kehidupan ini. Namun ketahuilah duhai ananda, setiap helai nafas dan tetes peluhmu dalam menjaga ketaatan kepada Allah terhitung sebagai ibadah yang amat mulia di sisi-Nya.
+Dalil Sunnah:
+${pair.hadith.arabic ? pair.hadith.arabic + "\n" : ""}Rasulullah ﷺ bersabda: "${pair.hadith.translation}" (${pair.hadith.source})
 
-Jangan biarkan riak kekhawatiran dunia mengikis kedamaian di lubuk hatimu. Titipkan semua asa, doa, dan air matamu kepada Allah Azza wa Jalla. Dia Maha Mendengar rintihan hamba-Nya yang bersujud di keheningan sajadah.
+Semoga Allah melimpahkan taufik dan hidayah kepada kita semua untuk mengamalkan petunjuk Al-Qur'an dan Sunnah dalam kehidupan sehari-hari.
 
-Dalil Penyejuk Jiwa:
-"${pickedDalil.translation}" (${pickedDalil.source})
-
-Tetaplah berhati lembut, bertutur santun, dan menjadi lentera penyejuk bagi keluargamu tercinta. Semoga keberkahan senantiasa memayungi setiap helai langkahmu hari ini. Aamiin ya Rabbal 'Alamin.`;
+Barakallahu fiikum.`;
 
   return {
-    title: `🌸 Hikmah ${topic} | Renungan Cahaya Humaira`,
-    caption: `${synthesizedCaption}\n\n${DEFAULT_HASHTAGS.join(" ")}`,
-    dalil: pickedDalil,
+    title: `🌸 ${cleanTopic} | Cahaya Humaira`,
+    caption: synthesizedCaption,
+    dalil: {
+      arabic: pair.quran.arabic,
+      translation: pair.quran.translation,
+      source: pair.quran.source,
+    },
+    dalilQuran: pair.quran,
+    dalilHadith: pair.hadith,
     hashtags: DEFAULT_HASHTAGS,
   };
 }
