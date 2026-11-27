@@ -12,8 +12,17 @@ import {
   Heart,
   Bookmark,
   Share2,
+  AlertTriangle,
+  Shield,
+  BookMarked,
 } from "lucide-react";
-import { PRESET_THEMES, DEFAULT_HASHTAGS } from "@/lib/islamicTemplates";
+import {
+  PRESET_THEMES,
+  DEFAULT_HASHTAGS,
+  generateCustomDakwahCaption,
+  VerifiedDalilQuran,
+  VerifiedDalilHadith,
+} from "@/lib/islamicTemplates";
 import { DakwahTheme } from "@/types";
 
 interface ContentGeneratorTabProps {
@@ -27,11 +36,22 @@ export default function ContentGeneratorTab({
   const [customTopicInput, setCustomTopicInput] = useState<string>("");
   const [targetAudience, setTargetAudience] = useState<string>("Muslimah Jambi");
   const [title, setTitle] = useState<string>("🌸 Menemukan Ketenangan di Tengah Badai Ujian");
-  const [caption, setCaption] = useState<string>(PRESET_THEMES[0].sampleCaption + "\n\n" + DEFAULT_HASHTAGS.join(" "));
-  const [currentDalil, setCurrentDalil] = useState(PRESET_THEMES[0].dalil);
+  const [caption, setCaption] = useState<string>(
+    PRESET_THEMES[0].sampleCaption + "\n\n" + DEFAULT_HASHTAGS.join(" ")
+  );
+  const [currentDalil, setCurrentDalil] = useState<{
+    arabic?: string;
+    translation: string;
+    source: string;
+  }>(PRESET_THEMES[0].dalil);
+  const [dalilQuran, setDalilQuran] = useState<VerifiedDalilQuran | null>(null);
+  const [dalilHadith, setDalilHadith] = useState<VerifiedDalilHadith | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [appliedNotice, setAppliedNotice] = useState<boolean>(false);
+  const [apiWarning, setApiWarning] = useState<string>("");
+  const [captionSource, setCaptionSource] = useState<string>("");
+  const [verificationNote, setVerificationNote] = useState<string>("");
 
   // Calculate words and characters
   const wordCount = caption.trim().split(/\s+/).filter(Boolean).length;
@@ -43,6 +63,11 @@ export default function ContentGeneratorTab({
     setTitle(`${theme.emoji} ${theme.name} | Renungan Cahaya Humaira`);
     setCaption(`${theme.sampleCaption}\n\n${DEFAULT_HASHTAGS.join(" ")}`);
     setCurrentDalil(theme.dalil);
+    setDalilQuran(null);
+    setDalilHadith(null);
+    setApiWarning("");
+    setCaptionSource("");
+    setVerificationNote("");
   };
 
   const handleGenerate = async () => {
@@ -50,6 +75,9 @@ export default function ContentGeneratorTab({
     if (!finalTopic) return;
 
     setLoading(true);
+    setApiWarning("");
+    setCaptionSource("");
+    setVerificationNote("");
     try {
       const response = await fetch("/api/generate-caption", {
         method: "POST",
@@ -67,19 +95,52 @@ export default function ContentGeneratorTab({
         if (data.dalil) {
           setCurrentDalil(data.dalil);
         }
-      } else {
-        // Fallback local synthesis
-        const matched = PRESET_THEMES.find((t) =>
-          t.name.toLowerCase().includes(finalTopic.toLowerCase())
-        );
-        if (matched) {
-          setTitle(`${matched.emoji} ${matched.name} | Cahaya Humaira`);
-          setCaption(`${matched.sampleCaption}\n\n${DEFAULT_HASHTAGS.join(" ")}`);
-          setCurrentDalil(matched.dalil);
+        if (data.dalilQuran) {
+          setDalilQuran(data.dalilQuran);
         }
+        if (data.dalilHadith) {
+          setDalilHadith(data.dalilHadith);
+        }
+        if (data.warning) {
+          setApiWarning(data.warning);
+        }
+        if (data.source) {
+          setCaptionSource(data.source);
+        }
+        if (data.verificationNote) {
+          setVerificationNote(data.verificationNote);
+        }
+      } else {
+        // Fallback lokal
+        const localResult = generateCustomDakwahCaption(
+          finalTopic,
+          targetAudience || "Saudaraku seiman"
+        );
+        setTitle(localResult.title);
+        setCaption(localResult.caption + "\n\n" + DEFAULT_HASHTAGS.join(" "));
+        setCurrentDalil(localResult.dalil);
+        setDalilQuran(localResult.dalilQuran);
+        setDalilHadith(localResult.dalilHadith);
+        setCaptionSource("fallback");
+        setApiWarning(
+          "Server tidak merespons. Caption dibuat dari basis data dalil terverifikasi."
+        );
       }
     } catch (err) {
       console.error("Generator error:", err);
+      const localResult = generateCustomDakwahCaption(
+        finalTopic,
+        targetAudience || "Saudaraku seiman"
+      );
+      setTitle(localResult.title);
+      setCaption(localResult.caption + "\n\n" + DEFAULT_HASHTAGS.join(" "));
+      setCurrentDalil(localResult.dalil);
+      setDalilQuran(localResult.dalilQuran);
+      setDalilHadith(localResult.dalilHadith);
+      setCaptionSource("fallback");
+      setApiWarning(
+        "Koneksi ke server gagal. Caption dibuat dari basis data dalil terverifikasi."
+      );
     } finally {
       setLoading(false);
     }
@@ -105,29 +166,28 @@ export default function ContentGeneratorTab({
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-humaira-gold/30 text-xs font-semibold text-humaira-goldDark mb-2">
               <Sparkles className="w-3.5 h-3.5 text-humaira-gold" />
-              <span>AI & Curated Dakwah Engine</span>
+              <span>AI &amp; Curated Dakwah Engine</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold font-serif text-humaira-plum">
-              Generator Konten Ceramah Muslimah
+              Generator Konten Ceramah
             </h2>
             <p className="text-xs sm:text-sm text-humaira-plumMuted mt-1 max-w-2xl leading-relaxed">
-              Hasilkan caption ~150 kata bernada lembut, hangat, dan keibuan khas muslimah
-              Jambi, lengkap dengan dalil Qur&apos;an / Hadits Shahih dan rangkaian hashtag
-              resmi @cahayahumaira.
+              Hasilkan caption dakwah lengkap dengan dalil Al-Qur&apos;an dan
+              Sunnah yang relevan, berdasarkan pemahaman Salafus Shalih.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="px-3 py-1.5 rounded-xl bg-humaira-sageLight text-humaira-sageDark text-xs font-bold border border-humaira-sage/30 flex items-center gap-1">
-              <Heart className="w-3.5 h-3.5 fill-humaira-sageDark inline" />
-              Gaya Keibuan Lembut
+              <Shield className="w-3.5 h-3.5 inline" />
+              Dalil Terverifikasi
             </span>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Form & Preset Themes */}
+        {/* Left Column: Form & Dalil Reference */}
         <div className="lg:col-span-5 space-y-5">
           {/* Preset Topics Card */}
           <div className="bg-white rounded-3xl p-5 border border-humaira-gold/30 shadow-soft">
@@ -138,7 +198,8 @@ export default function ContentGeneratorTab({
 
             <div className="grid grid-cols-2 gap-2">
               {PRESET_THEMES.map((theme) => {
-                const isSelected = selectedTopic === theme.name && !customTopicInput;
+                const isSelected =
+                  selectedTopic === theme.name && !customTopicInput;
                 return (
                   <button
                     key={theme.id}
@@ -151,7 +212,9 @@ export default function ContentGeneratorTab({
                   >
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className="text-base">{theme.emoji}</span>
-                      <span className="font-semibold truncate">{theme.name}</span>
+                      <span className="font-semibold truncate">
+                        {theme.name}
+                      </span>
                     </div>
                     <span className="text-[10px] text-humaira-plumMuted/80 line-clamp-1">
                       {theme.dalil.source}
@@ -177,7 +240,7 @@ export default function ContentGeneratorTab({
                 type="text"
                 value={customTopicInput}
                 onChange={(e) => setCustomTopicInput(e.target.value)}
-                placeholder="Contoh: Sabar di Kala Difitnah, Menjaga Lisan, Adab Istri Sholehah..."
+                placeholder="Contoh: Keutamaan Sabar, Bahaya Ghibah, Menuntut Ilmu..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-humaira-gold/30 bg-humaira-cream/30 text-sm focus:outline-none focus:ring-2 focus:ring-humaira-gold/40 text-humaira-plum"
               />
             </div>
@@ -203,33 +266,121 @@ export default function ContentGeneratorTab({
               {loading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Sedang Menenun Nasihat Lembut...</span>
+                  <span>Mencari Dalil &amp; Menyusun Caption...</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>Generate Caption (150 Kata + Dalil)</span>
+                  <span>Generate Caption + Dalil Relevan</span>
                 </>
               )}
             </button>
+
+            {apiWarning && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 text-center">
+                ⚠️ {apiWarning}
+              </div>
+            )}
+
+            {/* Source Indicator */}
+            {captionSource && (
+              <div
+                className={`p-2 rounded-xl text-xs font-semibold text-center ${
+                  captionSource === "gemini"
+                    ? "bg-blue-50 border border-blue-200 text-blue-800"
+                    : "bg-humaira-cream border border-humaira-gold/30 text-humaira-plumMuted"
+                }`}
+              >
+                {captionSource === "gemini"
+                  ? "✨ Caption dihasilkan oleh Gemini AI"
+                  : "📚 Caption dari basis data dalil terverifikasi"}
+              </div>
+            )}
           </div>
 
-          {/* Dalil Card Display */}
-          {currentDalil && (
+          {/* ═══ Dalil Al-Qur'an Card ═══ */}
+          {dalilQuran && (
+            <div className="bg-emerald-50/60 rounded-3xl p-5 border border-emerald-200/50 shadow-soft">
+              <div className="flex items-center gap-2 text-emerald-800 text-xs font-bold mb-3">
+                <BookOpen className="w-4 h-4" />
+                <span>Dalil Al-Qur&apos;an</span>
+                <span className="ml-auto px-2 py-0.5 rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                  {dalilQuran.source}
+                </span>
+              </div>
+              <p className="font-serif text-sm text-humaira-plum leading-relaxed text-right mb-2 italic">
+                {dalilQuran.arabic}
+              </p>
+              <p className="text-xs text-humaira-plum leading-relaxed italic">
+                &ldquo;{dalilQuran.translation}&rdquo;
+              </p>
+            </div>
+          )}
+
+          {/* ═══ Dalil Sunnah Card ═══ */}
+          {dalilHadith && (
+            <div className="bg-amber-50/60 rounded-3xl p-5 border border-amber-200/50 shadow-soft">
+              <div className="flex items-center gap-2 text-amber-800 text-xs font-bold mb-3">
+                <BookMarked className="w-4 h-4" />
+                <span>Dalil Sunnah</span>
+                <span className="ml-auto px-2 py-0.5 rounded-full bg-amber-100 text-[10px] font-bold text-amber-700 border border-amber-200">
+                  {dalilHadith.derajat}
+                </span>
+              </div>
+              {dalilHadith.arabic && (
+                <p className="font-serif text-sm text-humaira-plum leading-relaxed text-right mb-2 italic">
+                  {dalilHadith.arabic}
+                </p>
+              )}
+              <p className="text-xs text-humaira-plum leading-relaxed italic">
+                &ldquo;{dalilHadith.translation}&rdquo;
+              </p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-bold text-amber-800 border border-amber-200/50">
+                  📖 {dalilHadith.kitab}
+                </span>
+                {dalilHadith.nomorHadis && (
+                  <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-bold text-amber-800 border border-amber-200/50">
+                    No. {dalilHadith.nomorHadis}
+                  </span>
+                )}
+                {dalilHadith.mukharrij && (
+                  <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-bold text-amber-700 border border-amber-200/50">
+                    {dalilHadith.mukharrij}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Legacy single dalil card — tampil jika tidak ada dalil pair */}
+          {!dalilQuran && !dalilHadith && currentDalil && (
             <div className="bg-humaira-sageLight/50 rounded-3xl p-5 border border-humaira-sage/30 shadow-soft">
               <div className="flex items-center gap-2 text-humaira-sageDark text-xs font-bold mb-2">
                 <BookOpen className="w-4 h-4" />
                 <span>Dalil Al-Qur&apos;an / Hadits Shahih Terpilih:</span>
               </div>
-              <p className="font-serif text-sm text-humaira-plum leading-relaxed text-right dir-rtl mb-2 italic">
-                {currentDalil.arabic}
-              </p>
+              {currentDalil.arabic && (
+                <p className="font-serif text-sm text-humaira-plum leading-relaxed text-right dir-rtl mb-2 italic">
+                  {currentDalil.arabic}
+                </p>
+              )}
               <p className="text-xs text-humaira-plum leading-relaxed italic">
                 &ldquo;{currentDalil.translation}&rdquo;
               </p>
               <span className="inline-block mt-2 text-[11px] font-bold text-humaira-sageDark bg-white/80 px-2.5 py-0.5 rounded-full border border-humaira-sage/20">
                 {currentDalil.source}
               </span>
+            </div>
+          )}
+
+          {/* Verification Note */}
+          {verificationNote && (
+            <div className="p-3 rounded-2xl bg-blue-50/60 border border-blue-200/50 text-xs text-blue-800 leading-relaxed">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                <span>{verificationNote}</span>
+              </div>
             </div>
           )}
         </div>
@@ -241,10 +392,10 @@ export default function ContentGeneratorTab({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-humaira-gold/15">
               <div>
                 <span className="text-[11px] font-bold text-humaira-goldDark uppercase tracking-wider">
-                  Hasil Siap Posting & Edit
+                  Hasil Siap Posting &amp; Edit
                 </span>
                 <h3 className="text-base font-bold font-serif text-humaira-plum">
-                  Pratinjau & Editor Caption Dakwah
+                  Pratinjau &amp; Editor Caption Dakwah
                 </h3>
               </div>
 
@@ -252,12 +403,12 @@ export default function ContentGeneratorTab({
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <span
                   className={`px-2.5 py-1 rounded-full ${
-                    wordCount >= 130 && wordCount <= 190
+                    wordCount >= 130 && wordCount <= 220
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-humaira-cream text-humaira-plumMuted"
                   }`}
                 >
-                  {wordCount} Kata (~150 kata)
+                  {wordCount} Kata
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-humaira-cream text-humaira-plumMuted">
                   {charCount} Karakter
@@ -268,7 +419,7 @@ export default function ContentGeneratorTab({
             {/* Title field */}
             <div>
               <label className="block text-xs font-semibold text-humaira-plumMuted mb-1">
-                Judul Video / Headline Reels & YouTube:
+                Judul Video / Headline Reels &amp; YouTube:
               </label>
               <input
                 type="text"
@@ -284,7 +435,7 @@ export default function ContentGeneratorTab({
                 Isi Caption (Dapat diedit bebas):
               </label>
               <textarea
-                rows={13}
+                rows={16}
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
                 className="w-full p-4 rounded-2xl border border-humaira-gold/30 text-sm leading-relaxed text-humaira-plum bg-humaira-cream/20 focus:outline-none focus:ring-2 focus:ring-humaira-gold/40 font-sans"
@@ -301,7 +452,9 @@ export default function ContentGeneratorTab({
                 {copied ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">Tersalin ke Clipboard!</span>
+                    <span className="text-emerald-700">
+                      Tersalin ke Clipboard!
+                    </span>
                   </>
                 ) : (
                   <>
@@ -324,7 +477,8 @@ export default function ContentGeneratorTab({
 
             {appliedNotice && (
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 text-center animate-fade-in">
-                ✨ Berhasil dikirim ke Editor Video! Silakan lanjut ke tab Upload & Editor Video.
+                ✨ Berhasil dikirim ke Editor Video! Silakan lanjut ke tab
+                Upload &amp; Editor Video.
               </div>
             )}
           </div>
