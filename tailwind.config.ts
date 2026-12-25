@@ -10,21 +10,22 @@ const config: Config = {
     extend: {
       colors: {
         humaira: {
-          pink: "#FADADD",
-          pinkLight: "#FFF0F3",
-          pinkHover: "#F6C1C7",
-          pinkDark: "#C76D7E",
-          cream: "#FFF8F0",
-          creamDark: "#F7ECE1",
-          gold: "#D4AF37",
-          goldLight: "#FBF3DC",
-          goldDark: "#AA8518",
-          sage: "#8A9A86",
-          sageLight: "#EBF1EA",
-          sageDark: "#60705C",
-          plum: "#2E2429",
-          plumMuted: "#6F5C65",
-          plumLight: "#EFE6E9",
+          // Palette Logo Cahaya Humaira: Emas (Gold) dipadukan dengan Putih/Krem & Deep Plum
+          pink: "#F5E8D0",         // Soft Warm Gold tint (menggantikan pink)
+          pinkLight: "#FAF6EF",    // Warm Ivory White matching logo background
+          pinkHover: "#EED8B3",    // Light Gold Hover
+          pinkDark: "#AA8518",     // Regal Deep Gold
+          cream: "#FAF6EF",        // Warm Cream / Logo background
+          creamDark: "#F3EDE0",    // Soft Golden Sand
+          gold: "#D4AF37",         // Islamic Royal Gold
+          goldLight: "#FBF3DC",    // Pale Gold Glow
+          goldDark: "#8C6D12",     // Antique Deep Gold
+          sage: "#8A9A86",         // Natural Sage
+          sageLight: "#EBF1EA",    // Light Sage
+          sageDark: "#60705C",     // Deep Sage
+          plum: "#2E2429",         // Deep Noble Brown/Plum from logo typography
+          plumMuted: "#5C4E55",    // Soft Plum/Brown for secondary text
+          plumLight: "#EFE8EB",    // Light Plum wash
         },
       },
       fontFamily: {
@@ -32,9 +33,9 @@ const config: Config = {
         serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
       },
       boxShadow: {
-        soft: "0 4px 20px -2px rgba(212, 175, 55, 0.08), 0 2px 6px -1px rgba(199, 109, 126, 0.06)",
-        card: "0 10px 30px -5px rgba(200, 140, 160, 0.12)",
-        glow: "0 0 25px rgba(212, 175, 55, 0.35)",
+        soft: "0 4px 20px -2px rgba(212, 175, 55, 0.12), 0 2px 6px -1px rgba(170, 133, 24, 0.08)",
+        card: "0 10px 30px -5px rgba(212, 175, 55, 0.16)",
+        glow: "0 0 25px rgba(212, 175, 55, 0.4)",
       },
       animation: {
         "fade-in": "fadeIn 0.4s ease-out forwards",

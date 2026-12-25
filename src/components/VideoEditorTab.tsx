@@ -197,7 +197,7 @@ export default function VideoEditorTab({
       ctx.font = "bold 44px 'Playfair Display', Georgia, serif";
       ctx.fillStyle = "#2E2429";
       ctx.textAlign = "center";
-      ctx.fillText("🌸 CAHAYA HUMAIRA 🌸", 540, badgeY + 68);
+      ctx.fillText("🌙 CAHAYA HUMAIRA 🌙", 540, badgeY + 68);
       ctx.restore();
 
       // 4. Subtitle tag at top
@@ -205,7 +205,7 @@ export default function VideoEditorTab({
       ctx.font = "bold 28px 'Plus Jakarta Sans', sans-serif";
       ctx.fillStyle = "#D4AF37";
       ctx.textAlign = "center";
-      ctx.fillText("DAKWAH SANTUN MUSLIMAH • RANAH JAMBI", 540, 275);
+      ctx.fillText("DAKWAH SUNNAH KELUARGA • JAMBI", 540, 275);
       ctx.restore();
 
       // 5. Draw Video Title in Lower Center
@@ -260,7 +260,7 @@ export default function VideoEditorTab({
       // 7. Footer handles: Instagram & YouTube
       ctx.save();
       ctx.font = "bold 32px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillStyle = "#FADADD";
+      ctx.fillStyle = "#FBF3DC";
       ctx.textAlign = "center";
       ctx.fillText("IG: @cahayahumaira • YouTube Shorts", 540, targetHeight - 130);
       ctx.restore();

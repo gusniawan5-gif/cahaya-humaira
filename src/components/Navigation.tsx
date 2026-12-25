@@ -93,14 +93,14 @@ export default function Navigation({
                 "flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer select-none border",
                 isActive
                   ? "bg-white text-humaira-plum border-humaira-gold shadow-sm shadow-humaira-gold/20"
-                  : "bg-white/60 text-humaira-plumMuted border-transparent hover:bg-white hover:text-humaira-plum hover:border-humaira-pinkHover"
+                  : "bg-white/60 text-humaira-plumMuted border-transparent hover:bg-white hover:text-humaira-plum hover:border-humaira-gold/30"
               )}
             >
               <div
                 className={cn(
                   "w-7 h-7 rounded-lg flex items-center justify-center transition-colors",
                   isActive
-                    ? "bg-humaira-pinkLight text-humaira-pinkDark"
+                    ? "bg-humaira-goldLight text-humaira-goldDark"
                     : "bg-humaira-cream text-humaira-plumMuted"
                 )}
               >

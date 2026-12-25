@@ -17,12 +17,21 @@ export async function POST(req: NextRequest) {
       simulate = false,
     } = body;
 
-    const token = accessToken || process.env.INSTAGRAM_ACCESS_TOKEN;
-    const igId = instagramBusinessId || process.env.INSTAGRAM_BUSINESS_ID;
+    // SECURITY HARDENING: Always prioritize server-side environment variables.
+    // Ignore any masked preview string (e.g. ••••) from client.
+    const resolvedToken =
+      accessToken && !accessToken.includes("••••")
+        ? accessToken
+        : process.env.INSTAGRAM_ACCESS_TOKEN || "";
+
+    const resolvedIgId =
+      instagramBusinessId && !instagramBusinessId.includes("••••")
+        ? instagramBusinessId
+        : process.env.INSTAGRAM_BUSINESS_ID || "";
 
     // Simulation / Sandbox Demo Mode
-    if (simulate || !token || !igId || !videoUrl || videoUrl.startsWith("blob:") || videoUrl.startsWith("data:")) {
-      // If user is running locally with blob URL or simulation mode
+    const isLocalBlob = videoUrl && (videoUrl.startsWith("blob:") || videoUrl.startsWith("data:"));
+    if (simulate || !resolvedToken || !resolvedIgId || !videoUrl || isLocalBlob) {
       return NextResponse.json({
         success: true,
         isSimulation: true,
@@ -31,7 +40,7 @@ export async function POST(req: NextRequest) {
             step: 1,
             title: "Inisiasi Container Reels",
             status: "success",
-            message: `Container media Reels berhasil dibuat (ID dummy: 17894291823456789)`,
+            message: `Container media Reels disimulasikan (ID dummy: 17894291823456789)`,
           },
           {
             step: 2,
@@ -43,25 +52,26 @@ export async function POST(req: NextRequest) {
             step: 3,
             title: "Publikasi ke Akun @cahayahumaira",
             status: "success",
-            message: "Reels berhasil dipublikasikan ke Instagram Feed & Reels! (ID: 180129384729182)",
+            message: "Reels disimulasikan terbit ke Instagram Feed & Reels! (ID: 180129384729182)",
           },
         ],
         mediaId: "180129384729182",
         permalink: "https://www.instagram.com/cahayahumaira/",
-        notice:
-          videoUrl && (videoUrl.startsWith("blob:") || videoUrl.startsWith("data:"))
-            ? "Catatan: Instagram Graph API mewajibkan URL video dapat diakses publik oleh server Meta (misal: S3 / Cloudinary / Supabase Storage). Mode simulasi digunakan untuk pratinjau lokal."
-            : undefined,
+        notice: isLocalBlob
+          ? "Catatan: Instagram Graph API mewajibkan URL video dapat diakses publik oleh server Meta (misal: S3 / Cloudinary / Supabase Storage). Mode simulasi digunakan untuk pratinjau lokal."
+          : !resolvedToken
+          ? "Mode Simulasi: Token Instagram belum disetel di Environment Variables server."
+          : undefined,
       });
     }
 
-    // REAL INSTAGRAM GRAPH API EXECUTION:
+    // REAL INSTAGRAM GRAPH API EXECUTION
     const logs = [];
 
-    // Step 1: Inisiasi
+    // Step 1: Inisiasi Container Reels
     const containerResult = await createReelsContainer({
-      accessToken: token,
-      instagramBusinessId: igId,
+      accessToken: resolvedToken,
+      instagramBusinessId: resolvedIgId,
       videoUrl,
       caption,
       shareToFeed,
@@ -74,7 +84,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Step 2: Tunggu status FINISHED
-    await checkContainerStatus(containerResult.containerId, token);
+    await checkContainerStatus(containerResult.containerId, resolvedToken);
     logs.push({
       step: 2,
       title: "Pengecekan Status Encoding Instagram",
@@ -85,8 +95,8 @@ export async function POST(req: NextRequest) {
     // Step 3: Publish
     const publishResult = await publishReelsContainer(
       containerResult.containerId,
-      igId,
-      token
+      resolvedIgId,
+      resolvedToken
     );
     logs.push({
       step: 3,

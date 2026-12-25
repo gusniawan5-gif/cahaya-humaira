@@ -114,3 +114,112 @@ export async function uploadVideoToYouTube({
     data: response.data,
   };
 }
+
+/**
+ * Parameters for initiating YouTube Resumable Upload Session
+ */
+export interface ResumableSessionParams {
+  clientId: string;
+  clientSecret: string;
+  refreshToken: string;
+  title: string;
+  description: string;
+  tags?: string[];
+  privacyStatus?: "public" | "unlisted" | "private";
+  fileSizeBytes: number;
+  mimeType?: string;
+  isShorts?: boolean;
+}
+
+/**
+ * Initiates YouTube Resumable Upload Session (Handshake Phase)
+ * Returns the session upload URI without transferring video bytes through Vercel.
+ */
+export async function createResumableUploadSession({
+  clientId,
+  clientSecret,
+  refreshToken,
+  title,
+  description,
+  tags = ["CahayaHumaira", "DakwahSunnah"],
+  privacyStatus = "public",
+  fileSizeBytes,
+  mimeType = "video/mp4",
+  isShorts = false,
+}: ResumableSessionParams) {
+  const oauth2Client = getYouTubeOAuth2Client(clientId, clientSecret);
+  oauth2Client.setCredentials({ refresh_token: refreshToken });
+
+  const tokenResponse = await oauth2Client.getAccessToken();
+  const accessToken = tokenResponse.token;
+  if (!accessToken) {
+    throw new Error("Gagal memperoleh access token dari Google OAuth. Periksa Refresh Token YouTube Anda.");
+  }
+
+  let finalTitle = title;
+  let finalDescription = description;
+  let finalTags = [...tags];
+
+  if (isShorts) {
+    if (!finalTitle.includes("#Shorts") && !finalTitle.includes("#shorts")) {
+      finalTitle = `${finalTitle} #Shorts`;
+    }
+    if (!finalDescription.includes("#Shorts")) {
+      finalDescription = `${finalDescription}\n\n#Shorts #YouTubeShorts #CahayaHumaira`;
+    }
+    if (!finalTags.includes("Shorts")) {
+      finalTags.push("Shorts", "YouTubeShorts");
+    }
+  }
+
+  const metadata = {
+    snippet: {
+      title: finalTitle.slice(0, 100),
+      description: finalDescription,
+      tags: finalTags,
+      categoryId: "22", // People & Blogs
+      defaultLanguage: "id",
+      defaultAudioLanguage: "id",
+    },
+    status: {
+      privacyStatus: privacyStatus,
+      selfDeclaredMadeForKids: false,
+    },
+  };
+
+  const initUrl =
+    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status";
+
+  const response = await fetch(initUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Length": fileSizeBytes.toString(),
+      "X-Upload-Content-Type": mimeType,
+    },
+    body: JSON.stringify(metadata),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    let parsedMessage = errorText;
+    try {
+      const parsed = JSON.parse(errorText);
+      parsedMessage = parsed?.error?.message || errorText;
+    } catch {
+      // Keep errorText
+    }
+    throw new Error(`Google YouTube API Error (${response.status}): ${parsedMessage}`);
+  }
+
+  const uploadUrl = response.headers.get("location");
+  if (!uploadUrl) {
+    throw new Error("Google tidak mengembalikan Location header untuk Resumable Upload session.");
+  }
+
+  return {
+    uploadUrl,
+    isShorts,
+  };
+}

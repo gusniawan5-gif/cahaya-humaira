@@ -63,8 +63,31 @@
    - Tombol posting instan dan hapus antrean.
 
 7. **Pusat Pengaturan API Terenkripsi**:
-   - Menyimpan seluruh API key ke `.env.local` secara aman.
-   - Panduan visual langkah demi langkah di UI.
+   - Pemisahan arsitektur antara **Mode Produksi Vercel (Cloud Environment Variables)** dan **Mode Pengembangan Lokal (`.env.local`)**.
+   - Di cloud Vercel, sistem tidak mencoba menulis file `.env.local` melainkan membaca dari Vercel Environment Variables secara aman di sisi server.
+   - Dilengkapi tabel variabel dengan 1-click copy, verifikasi status koneksi real-time, dan panduan visual langkah demi langkah.
+
+---
+
+## ☁️ Konfigurasi Environment Variables di Vercel (Produksi Online)
+
+Ketika aplikasi di-deploy online ke Vercel, sesuai standar arsitektur cloud serverless, kredensial tidak disimpan dalam file disk lokal melainkan melalui **Vercel Environment Variables**:
+
+1. Buka project Anda di [Vercel Dashboard](https://vercel.com/dashboard).
+2. Masuk ke **Settings** &rarr; **Environment Variables**.
+3. Tambahkan variabel-variabel berikut (centang *Production*, *Preview*, & *Development*):
+   - `INSTAGRAM_ACCESS_TOKEN` : Token jangka panjang Meta Graph API (60 hari).
+   - `INSTAGRAM_BUSINESS_ID` : ID Akun Bisnis Instagram @cahayahumaira.
+   - `FACEBOOK_PAGE_ID` : ID Halaman Facebook yang terhubung (opsional).
+   - `YOUTUBE_CLIENT_ID` : OAuth 2.0 Client ID dari Google Cloud Console.
+   - `YOUTUBE_CLIENT_SECRET` : OAuth 2.0 Client Secret dari Google Cloud Console.
+   - `YOUTUBE_REFRESH_TOKEN` : OAuth Refresh Token untuk upload video/shorts.
+   - `YOUTUBE_API_KEY` : API Key YouTube Data API v3 (opsional).
+   - `GEMINI_API_KEY` : Google Gemini API Key untuk generator caption (backend-only).
+   - `ADMIN_SECRET` : Kunci rahasia pengaman admin (opsional).
+4. Klik **Save**.
+5. **PENTING**: Buka tab **Deployments**, klik titik tiga (`...`) pada deployment terbaru, lalu pilih **Redeploy** agar Next.js memuat variabel baru ke server aplikasi.
+6. Buka web Cahaya Humaira, masuk ke tab **Pengaturan API**, dan klik tombol **"Periksa Ulang Status Koneksi"** untuk memverifikasi.
 
 ---
 
