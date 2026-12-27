@@ -5,13 +5,14 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Navigation, { TabKey } from "@/components/Navigation";
 import DashboardTab from "@/components/DashboardTab";
+import LoginForm from "@/components/LoginForm";
 import ContentGeneratorTab from "@/components/ContentGeneratorTab";
 import VideoEditorTab from "@/components/VideoEditorTab";
 import InstagramPoster from "@/components/InstagramPoster";
 import YouTubePoster from "@/components/YouTubePoster";
 import SchedulerTab from "@/components/SchedulerTab";
 import SettingsTab from "@/components/SettingsTab";
-import { ScheduledPost, ApiSettings, Platform } from "@/types";
+import { ScheduledPost, ApiSettings, Platform, YouTubeStatus } from "@/types";
 import { PRESET_THEMES, DEFAULT_HASHTAGS } from "@/lib/islamicTemplates";
 
 const STORAGE_KEY_POSTS = "cahaya_humaira_scheduled_posts";
@@ -33,6 +34,10 @@ export default function Home() {
   // Scheduled Posts State
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
 
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [authenticated, setAuthenticated] = useState<boolean>(false);
+  const [youtubeStatus, setYoutubeStatus] = useState<YouTubeStatus | null>(null);
+
   // Secure API Settings State (holds configuration status and masked previews)
   const [apiSettings, setApiSettings] = useState<ApiSettings>({
     instagramConfigured: false,
@@ -49,7 +54,27 @@ export default function Home() {
     maskedGeminiKey: "",
   });
 
-  // Load Initial Data on Mount (localStorage & safe API status from server)
+  const loadServerStatus = () => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success) {
+          setApiSettings((prev) => ({ ...prev, ...data }));
+        }
+      })
+      .catch((err) => console.warn("Failed to load settings:", err));
+
+    fetch("/api/youtube/status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success) {
+          setYoutubeStatus(data);
+        }
+      })
+      .catch((err) => console.warn("Failed to load YouTube status:", err));
+  };
+
+  // Load Initial Data on Mount (localStorage & auth session)
   useEffect(() => {
     // 1. Load scheduled posts from localStorage
     try {
@@ -84,15 +109,21 @@ export default function Home() {
       console.warn("Could not read localStorage", e);
     }
 
-    // 2. Load safe API status from server (NO RAW SECRETS ARE SENT)
-    fetch("/api/settings")
+    // 2. Check admin session before loading server status
+    fetch("/api/auth/session")
       .then((res) => res.json())
       .then((data) => {
-        if (data && data.success) {
-          setApiSettings((prev) => ({ ...prev, ...data }));
+        const isAuthed = Boolean(data?.authenticated);
+        setAuthenticated(isAuthed);
+        setAuthChecked(true);
+        if (isAuthed) {
+          loadServerStatus();
         }
       })
-      .catch((err) => console.warn("Failed to load settings:", err));
+      .catch(() => {
+        setAuthenticated(false);
+        setAuthChecked(true);
+      });
   }, []);
 
   const saveScheduledPosts = (updated: ScheduledPost[]) => {
@@ -158,15 +189,7 @@ export default function Home() {
   };
 
   const handleRefreshSettings = async (): Promise<void> => {
-    try {
-      const res = await fetch("/api/settings");
-      const data = await res.json();
-      if (data && data.success) {
-        setApiSettings((prev) => ({ ...prev, ...data }));
-      }
-    } catch (err) {
-      console.warn("Failed to refresh settings:", err);
-    }
+    loadServerStatus();
   };
 
   const handleSaveApiSettings = async (
@@ -202,6 +225,25 @@ export default function Home() {
     }
   };
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-humaira-cream flex items-center justify-center text-sm text-humaira-plum">
+        Memeriksa sesi admin...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginForm
+        onSuccess={() => {
+          setAuthenticated(true);
+          loadServerStatus();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-humaira-cream flex flex-col font-sans selection:bg-humaira-goldLight selection:text-humaira-plum">
       {/* Top Header */}
@@ -219,6 +261,8 @@ export default function Home() {
         {activeTab === "dashboard" && (
           <DashboardTab
             scheduledPosts={scheduledPosts}
+            apiSettings={apiSettings}
+            youtubeStatus={youtubeStatus}
             onNavigate={(tab) => setActiveTab(tab)}
             onSelectPostForPublish={handleSelectPostForPublish}
           />
@@ -263,6 +307,7 @@ export default function Home() {
             videoTitle={videoTitle}
             videoCaption={videoCaption}
             apiSettings={apiSettings}
+            youtubeStatus={youtubeStatus}
             onNavigateToSettings={() => setActiveTab("settings")}
             onPostPublished={handlePostPublished}
           />

@@ -24,7 +24,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import confetti from "canvas-confetti";
-import { ApiSettings } from "@/types";
+import { ApiSettings, YouTubeStatus } from "@/types";
 
 interface YouTubePosterProps {
   videoFile: File | null;
@@ -32,6 +32,7 @@ interface YouTubePosterProps {
   videoTitle: string;
   videoCaption: string;
   apiSettings: ApiSettings;
+  youtubeStatus?: YouTubeStatus | null;
   onNavigateToSettings: () => void;
   onPostPublished?: (platform: "youtube", id: string) => void;
 }
@@ -45,6 +46,7 @@ export default function YouTubePoster({
   videoTitle,
   videoCaption,
   apiSettings,
+  youtubeStatus,
   onNavigateToSettings,
   onPostPublished,
 }: YouTubePosterProps) {
@@ -61,7 +63,8 @@ export default function YouTubePoster({
   const [description, setDescription] = useState<string>(videoCaption);
   const [tags, setTags] = useState<string>("Cahaya Humaira, Dakwah Sunnah, Jambi Mengaji, Kajian Islam");
   const [privacyStatus, setPrivacyStatus] = useState<"public" | "unlisted" | "private">("public");
-  const [simulateMode, setSimulateMode] = useState<boolean>(!apiSettings.youtubeConfigured);
+  const [simulateMode, setSimulateMode] = useState<boolean>(false);
+  const [isSimulationResult, setIsSimulationResult] = useState<boolean>(false);
 
   // Upload Progress States
   const [loading, setLoading] = useState<boolean>(false);
@@ -156,6 +159,8 @@ export default function YouTubePoster({
     setLoading(true);
     setErrorMessage(null);
     setUploadNotice(null);
+    setUploadSuccess(false);
+    setIsSimulationResult(false);
     setProgressPercent(0);
     setStatusMessage("Menginisiasi sesi upload ke YouTube Data API...");
 
@@ -191,24 +196,21 @@ export default function YouTubePoster({
           setUploadNotice(initData.notice);
         }
 
-        // Mode Simulasi (Sandbox)
+        // Mode Simulasi (hanya aktif jika pengguna memilihnya sendiri)
         if (initData.isSimulation) {
-          setStatusMessage("Menjalankan simulasi upload chunk YouTube...");
+          setIsSimulationResult(true);
+          setStatusMessage("SIMULASI: Menjalankan simulasi upload YouTube...");
           const totalSteps = 10;
           for (let i = 1; i <= totalSteps; i++) {
-            await new Promise((r) => setTimeout(r, 250));
+            await new Promise((r) => setTimeout(r, 200));
             const pct = Math.round((i / totalSteps) * 100);
             setProgressPercent(pct);
-            setStatusMessage(`Simulasi chunking: ${pct}% terkirim...`);
+            setStatusMessage(`SIMULASI chunking: ${pct}%...`);
           }
-          const dummyId = "CH_yt_" + Math.random().toString(36).substring(2, 9);
-          const finalUrl = `https://youtu.be/${dummyId}`;
-          setPublishedVideoId(dummyId);
-          setPublishedVideoUrl(finalUrl);
+          setPublishedVideoId(null);
+          setPublishedVideoUrl(null);
           setUploadSuccess(true);
-          setStatusMessage("Simulasi berhasil dipublikasikan ke YouTube!");
-          onPostPublished?.("youtube", dummyId);
-          triggerConfetti();
+          setStatusMessage("SIMULASI selesai (tidak ada video yang diunggah ke YouTube).");
           setLoading(false);
           return;
         }
@@ -314,7 +316,9 @@ export default function YouTubePoster({
         }
       }
     } catch (err: any) {
-      setErrorMessage(err.message || "Terjadi kendala saat upload resumable YouTube.");
+      const msg = err?.message || "Terjadi kendala saat upload resumable YouTube.";
+      console.error("[YouTubePoster] Upload gagal:", msg);
+      setErrorMessage(msg);
     } finally {
       setLoading(false);
     }
@@ -452,22 +456,32 @@ export default function YouTubePoster({
             </div>
 
             {/* Server Connection Badge */}
-            <div className="p-3 rounded-2xl bg-humaira-goldLight/30 border border-humaira-gold/25 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
+            <div className="p-3 rounded-2xl bg-humaira-goldLight/30 border border-humaira-gold/25 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    apiSettings.youtubeConfigured ? "bg-emerald-500" : "bg-amber-400"
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    youtubeStatus?.connected
+                      ? "bg-emerald-500"
+                      : youtubeStatus
+                      ? "bg-rose-500"
+                      : "bg-amber-400"
                   }`}
                 />
-                <span className="font-semibold text-humaira-plum">
-                  {apiSettings.youtubeConfigured
-                    ? "OAuth 2.0 YouTube Terkonfigurasi Aman di Server"
-                    : "OAuth 2.0 YouTube Belum Disetel di Server Environment"}
+                <span className="font-semibold text-humaira-plum truncate">
+                  {youtubeStatus?.connected
+                    ? `Channel Terhubung: ${youtubeStatus.channelTitle || "YouTube"}`
+                    : youtubeStatus?.missingVariables?.length
+                    ? `Variabel kosong (${youtubeStatus.environment}): ${youtubeStatus.missingVariables.join(", ")}`
+                    : youtubeStatus?.googleError
+                    ? `Koneksi YouTube Gagal (${youtubeStatus.environment}): ${youtubeStatus.googleError}`
+                    : "Memeriksa koneksi ke YouTube API..."}
                 </span>
               </div>
-              <span className="text-[10px] text-humaira-plumMuted">
-                {apiSettings.youtubeConfigured ? "Resumable Upload Siap" : "Mode Simulasi Aktif"}
-              </span>
+              {youtubeStatus && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 text-humaira-plum shrink-0 uppercase">
+                  {youtubeStatus.environment}
+                </span>
+              )}
             </div>
 
             {/* File Selection Box */}
@@ -732,8 +746,19 @@ export default function YouTubePoster({
               </div>
             )}
 
-            {/* Success Result Box */}
-            {uploadSuccess && (
+            {/* Result Box */}
+            {uploadSuccess && isSimulationResult && (
+              <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-2 animate-fade-in">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold tracking-wider">
+                  SIMULASI
+                </span>
+                <p className="text-xs font-semibold text-amber-900">
+                  Mode SIMULASI selesai. Tidak ada video yang diunggah ke YouTube.
+                </p>
+              </div>
+            )}
+
+            {uploadSuccess && !isSimulationResult && (
               <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2.5 animate-fade-in">
                 <span className="text-3xl">🎉</span>
                 <p className="text-xs font-bold text-emerald-900">

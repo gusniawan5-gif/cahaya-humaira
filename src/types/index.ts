@@ -63,6 +63,20 @@ export interface DakwahTheme {
   sampleCaption: string;
 }
 
+export interface YouTubeStatus {
+  success: boolean;
+  connected: boolean;
+  configured: boolean;
+  environment: "production" | "preview" | "development";
+  isVercel: boolean;
+  channelTitle: string | null;
+  channelId: string | null;
+  googleError: string | null;
+  missingVariables: string[];
+  optionalMissingVariables: string[];
+  message: string;
+}
+
 export interface PublishLog {
   step: number;
   title: string;

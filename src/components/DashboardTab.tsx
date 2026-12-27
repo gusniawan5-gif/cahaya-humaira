@@ -16,17 +16,21 @@ import {
   Send,
   Plus,
 } from "lucide-react";
-import { ScheduledPost } from "@/types";
+import { ScheduledPost, ApiSettings, YouTubeStatus } from "@/types";
 import { formatWIB, formatDateWIB } from "@/lib/utils";
 
 interface DashboardTabProps {
   scheduledPosts: ScheduledPost[];
+  apiSettings?: ApiSettings;
+  youtubeStatus?: YouTubeStatus | null;
   onNavigate: (tab: any) => void;
   onSelectPostForPublish?: (post: ScheduledPost) => void;
 }
 
 export default function DashboardTab({
   scheduledPosts,
+  apiSettings,
+  youtubeStatus,
   onNavigate,
   onSelectPostForPublish,
 }: DashboardTabProps) {
@@ -202,20 +206,41 @@ export default function DashboardTab({
             </div>
           </div>
           <div className="mt-3 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between text-xs font-medium">
-              <span className="flex items-center gap-1.5 text-humaira-plum">
+            <div className="flex items-center justify-between text-xs font-medium gap-2">
+              <span className="flex items-center gap-1.5 text-humaira-plum shrink-0">
                 <Instagram className="w-3.5 h-3.5 text-rose-500" /> @cahayahumaira
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800">
-                Terhubung
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] truncate ${
+                  apiSettings?.instagramConfigured
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                {apiSettings?.instagramConfigured ? "Terkonfigurasi" : "Belum Disetel"}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-medium">
-              <span className="flex items-center gap-1.5 text-humaira-plum">
-                <Youtube className="w-3.5 h-3.5 text-red-600" /> YouTube Shorts
+            <div className="flex items-center justify-between text-xs font-medium gap-2">
+              <span className="flex items-center gap-1.5 text-humaira-plum shrink-0">
+                <Youtube className="w-3.5 h-3.5 text-red-600" /> YouTube
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800">
-                Siap Upload
+              <span
+                title={youtubeStatus?.message || ""}
+                className={`px-2 py-0.5 rounded-full text-[10px] truncate ${
+                  youtubeStatus?.connected
+                    ? "bg-emerald-100 text-emerald-800"
+                    : youtubeStatus
+                    ? "bg-rose-100 text-rose-800"
+                    : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                {youtubeStatus?.connected
+                  ? `✓ ${youtubeStatus.channelTitle || "Terhubung"}`
+                  : youtubeStatus?.missingVariables?.length
+                  ? `Kosong: ${youtubeStatus.missingVariables.join(", ")}`
+                  : youtubeStatus?.googleError
+                  ? `Error: ${youtubeStatus.googleError}`
+                  : "Memeriksa..."}
               </span>
             </div>
           </div>

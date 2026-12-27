@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/auth";
 import { uploadVideoToYouTube } from "@/lib/youtube";
 
 export async function POST(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
   try {
     const contentType = req.headers.get("content-type") || "";
 
@@ -59,25 +63,45 @@ export async function POST(req: NextRequest) {
       ? tagsStr.split(",").map((t: string) => t.trim())
       : ["Cahaya Humaira", "Dakwah Sunnah", "Jambi Mengaji"];
 
-    // Simulation / Sandbox Mode
-    if (simulate || !clientId || !clientSecret || !refreshToken || !videoBuffer) {
-      const dummyId = "CH_" + Math.random().toString(36).substring(2, 9);
+    // Simulation mode ONLY when explicitly requested by user
+    if (simulate) {
+      const dummyId = "CH_SIM_" + Math.random().toString(36).substring(2, 9);
       return NextResponse.json({
         success: true,
         isSimulation: true,
         videoId: dummyId,
-        videoUrl: `https://youtube.com/${isShorts ? "shorts" : "watch?v="}${dummyId}`,
         isShorts,
         title,
         privacyStatus,
-        message: isShorts
-          ? "Video durasi <= 60 detik berhasil disimulasikan sebagai YouTube Shorts!"
-          : "Video berhasil disimulasikan terbit ke YouTube Channel!",
-        notice:
-          !clientId || !refreshToken
-            ? "Mode Simulasi Aktif: Kredensial YouTube belum dikonfigurasi di Environment Variables server."
-            : undefined,
+        message: "SIMULASI: Mode simulasi dipilih secara eksplisit. Tidak ada video yang diunggah ke YouTube.",
       });
+    }
+
+    const missingVariables: string[] = [];
+    if (!clientId) missingVariables.push("YOUTUBE_CLIENT_ID");
+    if (!clientSecret) missingVariables.push("YOUTUBE_CLIENT_SECRET");
+    if (!refreshToken) missingVariables.push("YOUTUBE_REFRESH_TOKEN");
+
+    if (missingVariables.length > 0) {
+      console.error("[youtube/upload] Variabel YouTube kosong:", missingVariables.join(", "));
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Upload gagal: variabel environment berikut masih kosong: ${missingVariables.join(", ")}.`,
+          missingVariables,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!videoBuffer) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "File video tidak ditemukan dalam permintaan upload.",
+        },
+        { status: 400 }
+      );
     }
 
     // REAL YOUTUBE DATA API UPLOAD

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/auth";
 import { createResumableUploadSession } from "@/lib/youtube";
 
 export async function POST(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const {
@@ -24,19 +28,43 @@ export async function POST(req: NextRequest) {
       ? tags.split(",").map((t: string) => t.trim()).filter(Boolean)
       : ["Cahaya Humaira", "Dakwah Sunnah", "Jambi Mengaji"];
 
-    // Simulation / Sandbox Mode
-    if (simulate || !clientId || !clientSecret || !refreshToken || fileSizeBytes <= 0) {
+    // Simulation mode ONLY when explicitly requested by user
+    if (simulate) {
       const dummySessionId = "CH_SESSION_" + Math.random().toString(36).substring(2, 11);
       return NextResponse.json({
         success: true,
         isSimulation: true,
         uploadUrl: `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=${dummySessionId}`,
         isShorts,
-        notice:
-          !clientId || !refreshToken
-            ? "Mode Simulasi Aktif: Kredensial YouTube belum lengkap di Environment Variables server. Proses upload akan disimulasikan."
-            : undefined,
+        notice: "SIMULASI: Mode simulasi dipilih secara eksplisit. Tidak ada video yang diunggah ke YouTube.",
       });
+    }
+
+    const missingVariables: string[] = [];
+    if (!clientId) missingVariables.push("YOUTUBE_CLIENT_ID");
+    if (!clientSecret) missingVariables.push("YOUTUBE_CLIENT_SECRET");
+    if (!refreshToken) missingVariables.push("YOUTUBE_REFRESH_TOKEN");
+
+    if (missingVariables.length > 0) {
+      console.error("[youtube/resumable-init] Variabel YouTube kosong:", missingVariables.join(", "));
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Upload gagal: variabel environment berikut masih kosong: ${missingVariables.join(", ")}.`,
+          missingVariables,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (fileSizeBytes <= 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Ukuran file video tidak valid (0 byte).",
+        },
+        { status: 400 }
+      );
     }
 
     // REAL YOUTUBE RESUMABLE SESSION INITIATION

@@ -41,9 +41,8 @@ export default function InstagramPoster({
   );
   const [caption, setCaption] = useState<string>(videoCaption);
   const [shareToFeed, setShareToFeed] = useState<boolean>(true);
-  const [simulateMode, setSimulateMode] = useState<boolean>(
-    !apiSettings.instagramConfigured || !videoUrl || (videoUrl ? videoUrl.startsWith("blob:") : true)
-  );
+  const [simulateMode, setSimulateMode] = useState<boolean>(false);
+  const [isSimulationResult, setIsSimulationResult] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [currentStep, setCurrentStep] = useState<number>(0);
@@ -159,8 +158,9 @@ export default function InstagramPoster({
         )
       );
 
-      setPublishedMediaId(data.mediaId || "180129384729182");
-      setPermalink(data.permalink || "https://www.instagram.com/cahayahumaira/");
+      setIsSimulationResult(Boolean(data.isSimulation));
+      setPublishedMediaId(data.mediaId || null);
+      setPermalink(data.isSimulation ? null : data.permalink || "https://www.instagram.com/cahayahumaira/");
 
       try {
         confetti({
@@ -478,8 +478,19 @@ export default function InstagramPoster({
               )}
             </div>
 
-            {/* Success Celebration Link */}
-            {publishedMediaId && (
+            {/* Result Box */}
+            {publishedMediaId && isSimulationResult && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-2 animate-fade-in">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold tracking-wider">
+                  SIMULASI
+                </span>
+                <p className="text-xs font-semibold text-amber-900">
+                  Mode SIMULASI selesai. Tidak ada konten yang dikirim ke Instagram.
+                </p>
+              </div>
+            )}
+
+            {publishedMediaId && !isSimulationResult && (
               <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2 animate-fade-in">
                 <span className="text-2xl">🎉</span>
                 <p className="text-xs font-bold text-emerald-900">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/auth";
 import {
   createReelsContainer,
   checkContainerStatus,
@@ -6,6 +7,9 @@ import {
 } from "@/lib/instagram";
 
 export async function POST(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
   try {
     const body = await req.json();
     const {
@@ -29,40 +33,63 @@ export async function POST(req: NextRequest) {
         ? instagramBusinessId
         : process.env.INSTAGRAM_BUSINESS_ID || "";
 
-    // Simulation / Sandbox Demo Mode
-    const isLocalBlob = videoUrl && (videoUrl.startsWith("blob:") || videoUrl.startsWith("data:"));
-    if (simulate || !resolvedToken || !resolvedIgId || !videoUrl || isLocalBlob) {
+    // Simulation mode ONLY when explicitly requested by user
+    if (simulate) {
       return NextResponse.json({
         success: true,
         isSimulation: true,
         steps: [
           {
             step: 1,
-            title: "Inisiasi Container Reels",
+            title: "Inisiasi Container Reels (SIMULASI)",
             status: "success",
-            message: `Container media Reels disimulasikan (ID dummy: 17894291823456789)`,
+            message: "SIMULASI: Inisiasi container Reels disimulasikan.",
           },
           {
             step: 2,
-            title: "Pengecekan Status Encoding Instagram",
+            title: "Pengecekan Status Encoding (SIMULASI)",
             status: "success",
-            message: "Status video: FINISHED (Siap dipublikasikan ke server IG)",
+            message: "SIMULASI: Status encoding disimulasikan.",
           },
           {
             step: 3,
-            title: "Publikasi ke Akun @cahayahumaira",
+            title: "Publikasi Reels (SIMULASI)",
             status: "success",
-            message: "Reels disimulasikan terbit ke Instagram Feed & Reels! (ID: 180129384729182)",
+            message: "SIMULASI: Tidak ada video yang dikirim ke Instagram.",
           },
         ],
-        mediaId: "180129384729182",
-        permalink: "https://www.instagram.com/cahayahumaira/",
-        notice: isLocalBlob
-          ? "Catatan: Instagram Graph API mewajibkan URL video dapat diakses publik oleh server Meta (misal: S3 / Cloudinary / Supabase Storage). Mode simulasi digunakan untuk pratinjau lokal."
-          : !resolvedToken
-          ? "Mode Simulasi: Token Instagram belum disetel di Environment Variables server."
-          : undefined,
+        mediaId: "SIMULASI_IG",
+        notice: "SIMULASI: Mode simulasi dipilih secara eksplisit. Tidak ada konten yang dikirim ke Instagram.",
       });
+    }
+
+    const missingVariables: string[] = [];
+    if (!resolvedToken) missingVariables.push("INSTAGRAM_ACCESS_TOKEN");
+    if (!resolvedIgId) missingVariables.push("INSTAGRAM_BUSINESS_ID");
+
+    if (missingVariables.length > 0) {
+      console.error("[instagram/publish] Variabel Instagram kosong:", missingVariables.join(", "));
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Publikasi Instagram gagal: variabel environment berikut masih kosong: ${missingVariables.join(", ")}.`,
+          missingVariables,
+        },
+        { status: 400 }
+      );
+    }
+
+    const isLocalBlob = videoUrl && (videoUrl.startsWith("blob:") || videoUrl.startsWith("data:"));
+    if (!videoUrl || isLocalBlob) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: isLocalBlob
+            ? "Instagram Graph API membutuhkan URL video publik (HTTPS), bukan URL blob/data lokal."
+            : "URL video wajib diisi untuk publikasi Instagram Reels.",
+        },
+        { status: 400 }
+      );
     }
 
     // REAL INSTAGRAM GRAPH API EXECUTION

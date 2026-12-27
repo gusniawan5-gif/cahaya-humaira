@@ -14,10 +14,18 @@ export interface YouTubeUploadParams {
   videoStream?: Readable;
 }
 
+export const PRODUCTION_BASE_URL = "https://cahaya-humaira.vercel.app";
+
+export function getYouTubeRedirectUri(): string {
+  const configured = process.env.YOUTUBE_REDIRECT_URI?.trim();
+  if (configured) return configured;
+  return `${PRODUCTION_BASE_URL}/api/youtube/callback`;
+}
+
 export function getYouTubeOAuth2Client(
   clientId: string,
   clientSecret: string,
-  redirectUri = "http://localhost:3000/api/youtube/callback"
+  redirectUri = getYouTubeRedirectUri()
 ) {
   return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
 }
