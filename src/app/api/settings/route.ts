@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { resolveGeminiApiKey } from "@/lib/env";
 
 const ENV_LOCAL_PATH = path.join(process.cwd(), ".env.local");
 
@@ -47,7 +48,9 @@ export async function GET() {
     const ytClientId = getVal("YOUTUBE_CLIENT_ID");
     const ytSecret = getVal("YOUTUBE_CLIENT_SECRET");
     const ytRefresh = getVal("YOUTUBE_REFRESH_TOKEN");
-    const geminiKey = getVal("GEMINI_API_KEY");
+    const { apiKey: geminiKey, sourceEnvName: geminiKeySource } = resolveGeminiApiKey(getVal);
+    const directGeminiKey = getVal("GEMINI_API_KEY");
+    const googleGenAiKey = getVal("GOOGLE_GENERATIVE_AI_API_KEY");
     const adminSecret = getVal("ADMIN_SECRET");
 
     const isVercel = Boolean(
@@ -66,6 +69,7 @@ export async function GET() {
       instagramConfigured: Boolean(igToken && igToken.length > 10 && igBusinessId),
       youtubeConfigured: Boolean(ytClientId && ytSecret && ytRefresh && ytRefresh.length > 10),
       geminiConfigured: Boolean(geminiKey && geminiKey.length > 10),
+      geminiKeySource,
       adminConfigured: Boolean(adminSecret && adminSecret.length > 0),
 
       // Masked previews (for verification without leaking)
@@ -86,7 +90,8 @@ export async function GET() {
         YOUTUBE_CLIENT_SECRET: Boolean(ytSecret && ytSecret.length > 0),
         YOUTUBE_REFRESH_TOKEN: Boolean(ytRefresh && ytRefresh.length > 10),
         YOUTUBE_API_KEY: Boolean(ytApiKey && ytApiKey.length > 0),
-        GEMINI_API_KEY: Boolean(geminiKey && geminiKey.length > 10),
+        GEMINI_API_KEY: Boolean(directGeminiKey && directGeminiKey.length > 10),
+        GOOGLE_GENERATIVE_AI_API_KEY: Boolean(googleGenAiKey && googleGenAiKey.length > 10),
         ADMIN_SECRET: Boolean(adminSecret && adminSecret.length > 0),
       },
     });

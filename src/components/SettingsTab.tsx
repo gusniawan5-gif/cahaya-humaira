@@ -218,9 +218,10 @@ export default function SettingsTab({
       key: "GEMINI_API_KEY",
       category: "AI",
       required: false,
-      description: "Google Gemini API Key untuk generator caption dakwah (diproses aman via backend).",
+      description:
+        "Google Gemini API Key (membaca GEMINI_API_KEY lalu GOOGLE_GENERATIVE_AI_API_KEY secara berurutan di backend).",
       maskedVal: apiSettings.maskedGeminiKey,
-      isConfigured: Boolean(apiSettings.variablesStatus?.GEMINI_API_KEY),
+      isConfigured: Boolean(apiSettings.geminiConfigured),
     },
     {
       key: "ADMIN_SECRET",
@@ -380,7 +381,9 @@ export default function SettingsTab({
                           : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {apiSettings.geminiConfigured ? "✓ Aktif" : "Mode Cadangan"}
+                      {apiSettings.geminiConfigured
+                        ? `✓ Aktif${apiSettings.geminiKeySource ? ` (${apiSettings.geminiKeySource})` : ""}`
+                        : "Mode Cadangan"}
                     </span>
                   </div>
                 </div>
@@ -786,7 +789,9 @@ export default function SettingsTab({
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {apiSettings.geminiConfigured ? "✓ Aktif" : "Mode Cadangan"}
+                    {apiSettings.geminiConfigured
+                        ? `✓ Aktif${apiSettings.geminiKeySource ? ` (${apiSettings.geminiKeySource})` : ""}`
+                        : "Mode Cadangan"}
                   </span>
                 </div>
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveGeminiApiKey } from "@/lib/env";
 import {
   generateCustomDakwahCaption,
   findRelevantDalilPair,
@@ -152,8 +153,8 @@ export async function POST(req: NextRequest) {
 
     const cleanTopic = topic.trim();
 
-    // SECURITY: Only use server-side environment variable
-    const geminiKey = process.env.GEMINI_API_KEY || "";
+    // SECURITY: Only use server-side environment variable (GEMINI_API_KEY, then GOOGLE_GENERATIVE_AI_API_KEY)
+    const { apiKey: geminiKey } = resolveGeminiApiKey();
 
     if (geminiKey) {
       const promptText = `Kamu adalah penyusun konten dakwah untuk akun "Cahaya Humaira".
@@ -297,7 +298,7 @@ Barakallahu fiikum.
         dalilHadith: fallback.dalilHadith,
         source: "fallback",
         warning:
-          "GEMINI_API_KEY belum dikonfigurasi. Caption dibuat dari basis data dalil terverifikasi.",
+          "GEMINI_API_KEY / GOOGLE_GENERATIVE_AI_API_KEY belum dikonfigurasi. Caption dibuat dari basis data dalil terverifikasi.",
       });
     }
   } catch (err: any) {

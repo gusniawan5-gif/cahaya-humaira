@@ -26,6 +26,7 @@ export interface ApiSettings {
   instagramConfigured: boolean;
   youtubeConfigured: boolean;
   geminiConfigured: boolean;
+  geminiKeySource?: "GEMINI_API_KEY" | "GOOGLE_GENERATIVE_AI_API_KEY" | null;
   adminConfigured?: boolean;
 
   // Masked previews for secure UI display
