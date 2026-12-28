@@ -35,13 +35,14 @@ export default function InstagramPoster({
   onNavigateToSettings,
   onPostPublished,
 }: InstagramPosterProps) {
-  const [token, setToken] = useState<string>(apiSettings.instagramAccessToken || "");
-  const [businessId, setBusinessId] = useState<string>(apiSettings.instagramBusinessId || "");
+  const [tokenInput, setTokenInput] = useState<string>("");
+  const [businessIdInput, setBusinessIdInput] = useState<string>(
+    apiSettings.instagramBusinessId || ""
+  );
   const [caption, setCaption] = useState<string>(videoCaption);
   const [shareToFeed, setShareToFeed] = useState<boolean>(true);
-  const [simulateMode, setSimulateMode] = useState<boolean>(
-    !apiSettings.instagramAccessToken || !videoUrl || videoUrl.startsWith("blob:")
-  );
+  const [simulateMode, setSimulateMode] = useState<boolean>(false);
+  const [isSimulationResult, setIsSimulationResult] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [currentStep, setCurrentStep] = useState<number>(0);
@@ -50,12 +51,17 @@ export default function InstagramPoster({
   const [permalink, setPermalink] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Synchronize caption if passed from parent
   React.useEffect(() => {
     if (videoCaption && !caption) {
       setCaption(videoCaption);
     }
   }, [videoCaption, caption]);
+
+  React.useEffect(() => {
+    if (apiSettings.instagramBusinessId && !businessIdInput) {
+      setBusinessIdInput(apiSettings.instagramBusinessId);
+    }
+  }, [apiSettings.instagramBusinessId, businessIdInput]);
 
   const triggerInstagramPublish = async () => {
     setLoading(true);
@@ -88,7 +94,6 @@ export default function InstagramPoster({
     setLogs(initialLogs);
 
     try {
-      // Step 1 Simulation Delay
       await new Promise((r) => setTimeout(r, 1200));
       setCurrentStep(2);
       setLogs((prev) =>
@@ -101,7 +106,6 @@ export default function InstagramPoster({
         )
       );
 
-      // Step 2 Simulation Delay
       await new Promise((r) => setTimeout(r, 1800));
       setCurrentStep(3);
       setLogs((prev) =>
@@ -114,18 +118,26 @@ export default function InstagramPoster({
         )
       );
 
-      // Call API Endpoint
+      // SECURITY: Only send accessToken if user manually typed a new one.
+      // Otherwise server uses process.env.INSTAGRAM_ACCESS_TOKEN.
+      const payload: any = {
+        videoUrl: videoUrl || "https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_1mb.mp4",
+        caption: caption,
+        shareToFeed: shareToFeed,
+        simulate: simulateMode,
+      };
+
+      if (tokenInput && !tokenInput.includes("••••")) {
+        payload.accessToken = tokenInput;
+      }
+      if (businessIdInput && !businessIdInput.includes("••••")) {
+        payload.instagramBusinessId = businessIdInput;
+      }
+
       const response = await fetch("/api/instagram/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accessToken: token,
-          instagramBusinessId: businessId,
-          videoUrl: videoUrl || "https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_1mb.mp4",
-          caption: caption,
-          shareToFeed: shareToFeed,
-          simulate: simulateMode,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
@@ -146,16 +158,16 @@ export default function InstagramPoster({
         )
       );
 
-      setPublishedMediaId(data.mediaId || "180129384729182");
-      setPermalink(data.permalink || "https://www.instagram.com/cahayahumaira/");
+      setIsSimulationResult(Boolean(data.isSimulation));
+      setPublishedMediaId(data.mediaId || null);
+      setPermalink(data.isSimulation ? null : data.permalink || "https://www.instagram.com/cahayahumaira/");
 
-      // Confetti celebration
       try {
         confetti({
           particleCount: 80,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ["#FADADD", "#D4AF37", "#8A9A86", "#FFC0CB"],
+          colors: ["#D4AF37", "#8A9A86", "#FAF6EF", "#EED8B3"],
         });
       } catch (e) {}
 
@@ -175,7 +187,7 @@ export default function InstagramPoster({
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-rose-50 via-humaira-cream to-pink-50 rounded-3xl p-6 sm:p-7 border border-rose-200/60 shadow-soft">
+      <div className="bg-gradient-to-r from-humaira-goldLight/50 via-white to-amber-50/40 rounded-3xl p-6 sm:p-7 border border-humaira-gold/30 shadow-soft">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white shadow-md">
@@ -186,7 +198,7 @@ export default function InstagramPoster({
                 <h2 className="text-2xl font-bold font-serif text-humaira-plum">
                   Instagram Reels Publisher
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                   Graph API v21.0
                 </span>
               </div>
@@ -199,10 +211,10 @@ export default function InstagramPoster({
 
           <button
             onClick={onNavigateToSettings}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-humaira-plum hover:bg-rose-50/50 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-humaira-gold/30 text-xs font-semibold text-humaira-plum hover:bg-humaira-goldLight/30 transition-all"
           >
             <Key className="w-3.5 h-3.5 text-humaira-goldDark" />
-            <span>Panduan & Atur Token API</span>
+            <span>Pengaturan API & Kredensial</span>
           </button>
         </div>
       </div>
@@ -215,7 +227,7 @@ export default function InstagramPoster({
             <div className="flex items-center justify-between pb-3 border-b border-humaira-gold/15">
               <h3 className="text-sm font-bold text-humaira-plum flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Kredensial Meta & Target Akun</span>
+                <span>Status Kredensial Server</span>
               </h3>
 
               {/* Mode Toggle */}
@@ -230,6 +242,25 @@ export default function InstagramPoster({
               </label>
             </div>
 
+            {/* Server Connection Badge */}
+            <div className="p-3 rounded-2xl bg-humaira-goldLight/30 border border-humaira-gold/25 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    apiSettings.instagramConfigured ? "bg-emerald-500" : "bg-amber-400"
+                  }`}
+                />
+                <span className="font-semibold text-humaira-plum">
+                  {apiSettings.instagramConfigured
+                    ? "Kredensial Instagram Terkonfigurasi Aman di Server"
+                    : "Kredensial Instagram Belum Disetel di Server"}
+                </span>
+              </div>
+              <span className="text-[10px] text-humaira-plumMuted">
+                {apiSettings.instagramConfigured ? "Siap Digunakan" : "Mode Demo Aktif"}
+              </span>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-humaira-plumMuted mb-1">
@@ -237,22 +268,26 @@ export default function InstagramPoster({
                 </label>
                 <input
                   type="text"
-                  value={businessId}
-                  onChange={(e) => setBusinessId(e.target.value)}
-                  placeholder="Contoh: 17841400123456789"
+                  value={businessIdInput}
+                  onChange={(e) => setBusinessIdInput(e.target.value)}
+                  placeholder={apiSettings.instagramBusinessId || "17841400..."}
                   className="w-full px-3 py-2 rounded-xl border border-humaira-gold/30 text-xs bg-humaira-cream/30 text-humaira-plum focus:outline-none focus:ring-2 focus:ring-humaira-gold/40"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-humaira-plumMuted mb-1">
-                  Instagram User Access Token:
+                  Access Token (Server Secured):
                 </label>
                 <input
                   type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="EAAG..."
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder={
+                    apiSettings.instagramConfigured
+                      ? "•••••••••••••••• (Tersimpan di Server)"
+                      : "EAAG..."
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-humaira-gold/30 text-xs bg-humaira-cream/30 text-humaira-plum focus:outline-none focus:ring-2 focus:ring-humaira-gold/40"
                 />
               </div>
@@ -264,9 +299,9 @@ export default function InstagramPoster({
                 Video yang Akan Diposting:
               </label>
               {videoUrl ? (
-                <div className="p-3 rounded-xl bg-humaira-pinkLight/60 border border-humaira-pinkHover flex items-center justify-between text-xs">
+                <div className="p-3 rounded-xl bg-humaira-goldLight/40 border border-humaira-gold/30 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <Film className="w-4 h-4 text-humaira-pinkDark" />
+                    <Film className="w-4 h-4 text-humaira-goldDark" />
                     <span className="font-semibold text-humaira-plum truncate max-w-[280px]">
                       {videoTitle || videoFile?.name || "Video Dakwah Siap"}
                     </span>
@@ -279,8 +314,7 @@ export default function InstagramPoster({
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
                   <Info className="w-4 h-4 shrink-0" />
                   <span>
-                    Belum ada video diunggah. Silakan upload video di tab &quot;Upload & Editor
-                    Video&quot;.
+                    Belum ada video diunggah. Silakan upload video di tab &quot;Upload & Thumbnail&quot;.
                   </span>
                 </div>
               )}
@@ -318,7 +352,7 @@ export default function InstagramPoster({
             <button
               onClick={triggerInstagramPublish}
               disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-600 to-purple-600 text-white font-bold text-sm shadow-md hover:shadow-card hover:opacity-95 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 via-humaira-gold to-humaira-goldDark text-white font-bold text-sm shadow-md hover:shadow-card hover:opacity-95 transition-all flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
             >
               {loading ? (
                 <>
@@ -346,13 +380,13 @@ export default function InstagramPoster({
             <div
               className={`p-4 rounded-2xl border transition-all ${
                 currentStep >= 1
-                  ? "bg-rose-50/60 border-rose-200 text-humaira-plum"
+                  ? "bg-humaira-goldLight/30 border-humaira-gold/40 text-humaira-plum"
                   : "bg-humaira-cream/30 border-transparent text-humaira-plumMuted"
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]">
+                  <span className="w-5 h-5 rounded-full bg-humaira-gold text-white flex items-center justify-center text-[10px]">
                     1
                   </span>
                   Langkah 1: Inisiasi Kontainer Reels
@@ -361,7 +395,7 @@ export default function InstagramPoster({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 )}
                 {logs[0]?.status === "loading" && (
-                  <RefreshCw className="w-4 h-4 text-rose-500 animate-spin" />
+                  <RefreshCw className="w-4 h-4 text-humaira-gold animate-spin" />
                 )}
               </div>
               <p className="text-[11px] text-humaira-plumMuted mt-1.5 leading-relaxed">
@@ -380,13 +414,13 @@ export default function InstagramPoster({
             <div
               className={`p-4 rounded-2xl border transition-all ${
                 currentStep >= 2
-                  ? "bg-rose-50/60 border-rose-200 text-humaira-plum"
+                  ? "bg-humaira-goldLight/30 border-humaira-gold/40 text-humaira-plum"
                   : "bg-humaira-cream/30 border-transparent text-humaira-plumMuted"
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]">
+                  <span className="w-5 h-5 rounded-full bg-humaira-gold text-white flex items-center justify-center text-[10px]">
                     2
                   </span>
                   Langkah 2: Cek Status Encoding
@@ -395,7 +429,7 @@ export default function InstagramPoster({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 )}
                 {logs[1]?.status === "loading" && (
-                  <RefreshCw className="w-4 h-4 text-rose-500 animate-spin" />
+                  <RefreshCw className="w-4 h-4 text-humaira-gold animate-spin" />
                 )}
               </div>
               <p className="text-[11px] text-humaira-plumMuted mt-1.5 leading-relaxed">
@@ -414,13 +448,13 @@ export default function InstagramPoster({
             <div
               className={`p-4 rounded-2xl border transition-all ${
                 currentStep >= 3
-                  ? "bg-rose-50/60 border-rose-200 text-humaira-plum"
+                  ? "bg-humaira-goldLight/30 border-humaira-gold/40 text-humaira-plum"
                   : "bg-humaira-cream/30 border-transparent text-humaira-plumMuted"
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]">
+                  <span className="w-5 h-5 rounded-full bg-humaira-gold text-white flex items-center justify-center text-[10px]">
                     3
                   </span>
                   Langkah 3: Publikasikan Reels
@@ -429,7 +463,7 @@ export default function InstagramPoster({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 )}
                 {logs[2]?.status === "loading" && (
-                  <RefreshCw className="w-4 h-4 text-rose-500 animate-spin" />
+                  <RefreshCw className="w-4 h-4 text-humaira-gold animate-spin" />
                 )}
               </div>
               <p className="text-[11px] text-humaira-plumMuted mt-1.5 leading-relaxed">
@@ -444,8 +478,19 @@ export default function InstagramPoster({
               )}
             </div>
 
-            {/* Success Celebration Link */}
-            {publishedMediaId && (
+            {/* Result Box */}
+            {publishedMediaId && isSimulationResult && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-2 animate-fade-in">
+                <span className="inline-block px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold tracking-wider">
+                  SIMULASI
+                </span>
+                <p className="text-xs font-semibold text-amber-900">
+                  Mode SIMULASI selesai. Tidak ada konten yang dikirim ke Instagram.
+                </p>
+              </div>
+            )}
+
+            {publishedMediaId && !isSimulationResult && (
               <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2 animate-fade-in">
                 <span className="text-2xl">🎉</span>
                 <p className="text-xs font-bold text-emerald-900">

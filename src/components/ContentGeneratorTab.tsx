@@ -72,16 +72,21 @@ export default function ContentGeneratorTab({
 
   const handleGenerate = async () => {
     const finalTopic = customTopicInput.trim() || selectedTopic;
-    if (!finalTopic) return;
+    if (!finalTopic || loading) return;
 
     setLoading(true);
     setApiWarning("");
     setCaptionSource("");
     setVerificationNote("");
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
     try {
       const response = await fetch("/api/generate-caption", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           topic: finalTopic,
           subAudience: targetAudience,
@@ -126,8 +131,9 @@ export default function ContentGeneratorTab({
           "Server tidak merespons. Caption dibuat dari basis data dalil terverifikasi."
         );
       }
-    } catch (err) {
-      console.error("Generator error:", err);
+    } catch (err: any) {
+      const isAbort = err?.name === "AbortError";
+      console.error("Generator error:", isAbort ? "Request timeout" : err);
       const localResult = generateCustomDakwahCaption(
         finalTopic,
         targetAudience || "Saudaraku seiman"
@@ -139,9 +145,12 @@ export default function ContentGeneratorTab({
       setDalilHadith(localResult.dalilHadith);
       setCaptionSource("fallback");
       setApiWarning(
-        "Koneksi ke server gagal. Caption dibuat dari basis data dalil terverifikasi."
+        isAbort
+          ? "Waktu tunggu server habis (20 detik). Caption dibuat dari basis data dalil terverifikasi."
+          : "Koneksi ke server gagal. Caption dibuat dari basis data dalil terverifikasi."
       );
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };

@@ -17,18 +17,18 @@ export default function Header() {
   }, []);
 
   return (
-    <header className="relative bg-white/90 backdrop-blur-md border-b border-humaira-gold/30 shadow-soft sticky top-0 z-50">
+    <header className="relative bg-white/95 backdrop-blur-md border-b border-humaira-gold/30 shadow-soft sticky top-0 z-50">
       {/* Top Islamic Bar */}
-      <div className="bg-gradient-to-r from-humaira-pinkLight via-humaira-cream to-humaira-sageLight border-b border-humaira-gold/20 py-1.5 px-4">
+      <div className="bg-gradient-to-r from-humaira-goldLight/50 via-white to-humaira-sageLight/50 border-b border-humaira-gold/20 py-1.5 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs text-humaira-plumMuted">
           <div className="flex items-center gap-2">
             <span className="font-serif italic text-humaira-goldDark text-sm">
               بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
             </span>
-            <span className="hidden sm:inline text-humaira-plumMuted/60">|</span>
+            <span className="hidden sm:inline text-humaira-gold/40">|</span>
             <span className="hidden sm:inline flex items-center gap-1 text-humaira-plumMuted">
-              <Heart className="w-3.5 h-3.5 text-humaira-pinkDark inline fill-humaira-pink" />
-              Dedikasi Dakwah Santun Muslimah Ranah Jambi
+              <span className="text-humaira-gold font-serif">🌙</span>
+              <span>Dakwah Sunnah Keluarga &bull; Untuk Humaira rahimahallah</span>
             </span>
           </div>
 
@@ -43,8 +43,13 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Logo & Brand Name */}
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-humaira-pink via-humaira-pinkHover to-humaira-goldLight border-2 border-humaira-gold/40 flex items-center justify-center shadow-md shadow-humaira-pink/30 relative">
-            <span className="text-2xl select-none">🌸</span>
+          <div className="h-12 sm:h-14 w-auto rounded-2xl bg-white border border-humaira-gold/40 shadow-sm overflow-hidden flex items-center justify-center p-1 relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.jpg"
+              alt="Logo Cahaya Humaira"
+              className="h-full w-auto object-contain rounded-xl"
+            />
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-humaira-sage rounded-full border-2 border-white"></span>
           </div>
 
@@ -59,7 +64,7 @@ export default function Header() {
               </span>
             </div>
             <p className="text-xs text-humaira-plumMuted mt-0.5">
-              Platform Otomatisasi Konten & Publikasi Video Instagram & YouTube
+              Platform Otomatisasi Konten & Publikasi Video Instagram @cahayahumaira & YouTube
             </p>
           </div>
         </div>
@@ -67,15 +72,15 @@ export default function Header() {
         {/* Target Channels Badge */}
         <div className="flex items-center gap-2.5 flex-wrap justify-center">
           <a
-            href="https://instagram.com/cahayahumaira783"
+            href="https://instagram.com/cahayahumaira"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-humaira-pinkLight border border-humaira-pinkHover hover:bg-humaira-pink transition-all shadow-sm text-xs font-semibold text-humaira-plum group"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-humaira-goldLight/40 border border-humaira-gold/30 hover:bg-humaira-goldLight transition-all shadow-sm text-xs font-semibold text-humaira-plum group"
           >
             <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white">
               <Instagram className="w-3 h-3" />
             </div>
-            <span>@cahayahumaira783</span>
+            <span>@cahayahumaira</span>
             <span className="w-1.5 h-1.5 rounded-full bg-humaira-sage animate-ping"></span>
           </a>
 

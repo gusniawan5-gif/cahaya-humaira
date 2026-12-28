@@ -22,17 +22,32 @@ export interface ScheduledPost {
 }
 
 export interface ApiSettings {
-  // Instagram Graph API
-  instagramAccessToken: string;
-  instagramBusinessId: string;
-  facebookPageId: string;
-  // YouTube Data API v3
-  youtubeApiKey: string;
-  youtubeClientId: string;
-  youtubeClientSecret: string;
-  youtubeRefreshToken: string;
-  // Optional Gemini API for dynamic generation
+  // Safe status flags (never raw tokens sent to client)
+  instagramConfigured: boolean;
+  youtubeConfigured: boolean;
+  geminiConfigured: boolean;
+  geminiKeySource?: "GEMINI_API_KEY" | "GOOGLE_GENERATIVE_AI_API_KEY" | null;
+  adminConfigured?: boolean;
+
+  // Masked previews for secure UI display
+  maskedInstagramToken?: string;
+  instagramBusinessId?: string;
+  facebookPageId?: string;
+  youtubeApiKey?: string;
+  youtubeClientId?: string;
+  maskedYoutubeSecret?: string;
+  maskedYoutubeRefreshToken?: string;
+  maskedGeminiKey?: string;
+
+  // Optional fields for form updates
+  instagramAccessToken?: string;
+  youtubeClientSecret?: string;
+  youtubeRefreshToken?: string;
   geminiApiKey?: string;
+  adminSecret?: string;
+  isVercel?: boolean;
+  environment?: "vercel" | "local" | "production";
+  variablesStatus?: Record<string, boolean>;
 }
 
 export interface DakwahTheme {
@@ -46,6 +61,20 @@ export interface DakwahTheme {
     source: string;
   };
   sampleCaption: string;
+}
+
+export interface YouTubeStatus {
+  success: boolean;
+  connected: boolean;
+  configured: boolean;
+  environment: "production" | "preview" | "development";
+  isVercel: boolean;
+  channelTitle: string | null;
+  channelId: string | null;
+  googleError: string | null;
+  missingVariables: string[];
+  optionalMissingVariables: string[];
+  message: string;
 }
 
 export interface PublishLog {

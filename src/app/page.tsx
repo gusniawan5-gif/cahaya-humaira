@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import Header from "@/components/Header";
 import Navigation, { TabKey } from "@/components/Navigation";
 import DashboardTab from "@/components/DashboardTab";
+import LoginForm from "@/components/LoginForm";
 import ContentGeneratorTab from "@/components/ContentGeneratorTab";
 import VideoEditorTab from "@/components/VideoEditorTab";
 import InstagramPoster from "@/components/InstagramPoster";
 import YouTubePoster from "@/components/YouTubePoster";
 import SchedulerTab from "@/components/SchedulerTab";
 import SettingsTab from "@/components/SettingsTab";
-import { ScheduledPost, ApiSettings, Platform } from "@/types";
+import { ScheduledPost, ApiSettings, Platform, YouTubeStatus } from "@/types";
 import { PRESET_THEMES, DEFAULT_HASHTAGS } from "@/lib/islamicTemplates";
 
 const STORAGE_KEY_POSTS = "cahaya_humaira_scheduled_posts";
@@ -32,19 +34,47 @@ export default function Home() {
   // Scheduled Posts State
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
 
-  // API Settings State
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [authenticated, setAuthenticated] = useState<boolean>(false);
+  const [youtubeStatus, setYoutubeStatus] = useState<YouTubeStatus | null>(null);
+
+  // Secure API Settings State (holds configuration status and masked previews)
   const [apiSettings, setApiSettings] = useState<ApiSettings>({
-    instagramAccessToken: "",
+    instagramConfigured: false,
+    youtubeConfigured: false,
+    geminiConfigured: false,
+    adminConfigured: false,
     instagramBusinessId: "",
     facebookPageId: "",
-    youtubeApiKey: "",
     youtubeClientId: "",
-    youtubeClientSecret: "",
-    youtubeRefreshToken: "",
-    geminiApiKey: "",
+    youtubeApiKey: "",
+    maskedInstagramToken: "",
+    maskedYoutubeSecret: "",
+    maskedYoutubeRefreshToken: "",
+    maskedGeminiKey: "",
   });
 
-  // Load Initial Data on Mount (localStorage & API settings)
+  const loadServerStatus = () => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success) {
+          setApiSettings((prev) => ({ ...prev, ...data }));
+        }
+      })
+      .catch((err) => console.warn("Failed to load settings:", err));
+
+    fetch("/api/youtube/status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success) {
+          setYoutubeStatus(data);
+        }
+      })
+      .catch((err) => console.warn("Failed to load YouTube status:", err));
+  };
+
+  // Load Initial Data on Mount (localStorage & auth session)
   useEffect(() => {
     // 1. Load scheduled posts from localStorage
     try {
@@ -52,7 +82,6 @@ export default function Home() {
       if (saved) {
         setScheduledPosts(JSON.parse(saved));
       } else {
-        // Initial sample scheduled posts for preview
         const initialMock: ScheduledPost[] = [
           {
             id: "ch-sample-1",
@@ -80,18 +109,23 @@ export default function Home() {
       console.warn("Could not read localStorage", e);
     }
 
-    // 2. Load API settings from server
-    fetch("/api/settings")
+    // 2. Check admin session before loading server status
+    fetch("/api/auth/session")
       .then((res) => res.json())
       .then((data) => {
-        if (data && !data.error) {
-          setApiSettings((prev) => ({ ...prev, ...data }));
+        const isAuthed = Boolean(data?.authenticated);
+        setAuthenticated(isAuthed);
+        setAuthChecked(true);
+        if (isAuthed) {
+          loadServerStatus();
         }
       })
-      .catch((err) => console.warn("Failed to load settings:", err));
+      .catch(() => {
+        setAuthenticated(false);
+        setAuthChecked(true);
+      });
   }, []);
 
-  // Save to localStorage when scheduledPosts changes
   const saveScheduledPosts = (updated: ScheduledPost[]) => {
     setScheduledPosts(updated);
     try {
@@ -140,7 +174,6 @@ export default function Home() {
   };
 
   const handlePostPublished = (platform: "instagram" | "youtube", mediaId: string) => {
-    // Update any matching post in scheduled queue
     const updated = scheduledPosts.map((p) => {
       if (p.title === videoTitle) {
         return {
@@ -155,27 +188,64 @@ export default function Home() {
     saveScheduledPosts(updated);
   };
 
-  const handleSaveApiSettings = async (newSettings: ApiSettings): Promise<boolean> => {
+  const handleRefreshSettings = async (): Promise<void> => {
+    loadServerStatus();
+  };
+
+  const handleSaveApiSettings = async (
+    newSettings: ApiSettings,
+    adminSecretKey?: string
+  ): Promise<{ success: boolean; message?: string }> => {
     try {
       const res = await fetch("/api/settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newSettings),
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": adminSecretKey || "",
+        },
+        body: JSON.stringify({
+          ...newSettings,
+          adminSecret: adminSecretKey,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setApiSettings(newSettings);
-        return true;
+        // Refresh settings status from server
+        const refreshRes = await fetch("/api/settings");
+        const refreshData = await refreshRes.json();
+        if (refreshData && refreshData.success) {
+          setApiSettings(refreshData);
+        }
+        return { success: true, message: data.message };
       }
-      return false;
-    } catch (e) {
+      return { success: false, message: data.error || "Gagal menyimpan konfigurasi." };
+    } catch (e: any) {
       console.error(e);
-      return false;
+      return { success: false, message: e.message || "Koneksi ke server terputus." };
     }
   };
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-humaira-cream flex items-center justify-center text-sm text-humaira-plum">
+        Memeriksa sesi admin...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginForm
+        onSuccess={() => {
+          setAuthenticated(true);
+          loadServerStatus();
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-humaira-cream flex flex-col font-sans selection:bg-humaira-pink selection:text-humaira-plum">
+    <div className="min-h-screen bg-humaira-cream flex flex-col font-sans selection:bg-humaira-goldLight selection:text-humaira-plum">
       {/* Top Header */}
       <Header />
 
@@ -191,6 +261,8 @@ export default function Home() {
         {activeTab === "dashboard" && (
           <DashboardTab
             scheduledPosts={scheduledPosts}
+            apiSettings={apiSettings}
+            youtubeStatus={youtubeStatus}
             onNavigate={(tab) => setActiveTab(tab)}
             onSelectPostForPublish={handleSelectPostForPublish}
           />
@@ -235,6 +307,7 @@ export default function Home() {
             videoTitle={videoTitle}
             videoCaption={videoCaption}
             apiSettings={apiSettings}
+            youtubeStatus={youtubeStatus}
             onNavigateToSettings={() => setActiveTab("settings")}
             onPostPublished={handlePostPublished}
           />
@@ -257,26 +330,49 @@ export default function Home() {
           <SettingsTab
             apiSettings={apiSettings}
             onSaveSettings={handleSaveApiSettings}
+            onRefreshSettings={handleRefreshSettings}
           />
         )}
       </main>
 
       {/* Islamic Aesthetic Footer */}
-      <footer className="mt-auto border-t border-humaira-gold/20 bg-white/70 backdrop-blur-sm py-6 px-4">
+      <footer className="mt-auto border-t border-humaira-gold/20 bg-white/80 backdrop-blur-sm py-6 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-humaira-plumMuted">
-          <div className="flex items-center gap-2">
-            <span className="text-base">🌸</span>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.jpg"
+              alt="Logo Cahaya Humaira"
+              className="h-6 w-auto object-contain rounded-md"
+            />
             <span className="font-serif font-bold text-humaira-plum">
-              Cahaya Humaira - Auto Dakwah Video
+              Cahaya Humaira - Dakwah Sunnah Keluarga
             </span>
             <span>&bull;</span>
-            <span>Instagram @cahayahumaira & YouTube</span>
+            <span className="text-[11px] italic text-humaira-goldDark">
+              Untuk Humaira rahimahallah
+            </span>
           </div>
 
-          <div className="text-center sm:text-right text-[11px]">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-right text-[11px]">
             <span>
-              Sepucuk Jambi Sembilan Lurah &bull; Menenun Pesan Kebaikan & Santun Muslimah
+              Sepucuk Jambi Sembilan Lurah &bull; Menenun Pesan Kebaikan & Santun
             </span>
+            <span className="hidden sm:inline text-humaira-gold/40">&bull;</span>
+            <div className="flex items-center gap-3 font-medium">
+              <Link
+                href="/privacy"
+                className="text-humaira-goldDark hover:text-humaira-plum underline underline-offset-2 transition-colors"
+              >
+                Privacy Policy (Kebijakan Privasi)
+              </Link>
+              <span className="text-humaira-gold/40">&bull;</span>
+              <Link
+                href="/terms"
+                className="text-humaira-goldDark hover:text-humaira-plum underline underline-offset-2 transition-colors"
+              >
+                Terms (Syarat &amp; Ketentuan)
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

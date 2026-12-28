@@ -1,60 +1,135 @@
 import { NextRequest, NextResponse } from "next/server";
-import { google } from "googleapis";
+import { requireAdminAuth } from "@/lib/auth";
+import { uploadVideoToYouTube } from "@/lib/youtube";
 
-// Ini cuma bikin SESI upload, bukan upload file-nya
-// Jadi Vercel gak keberatan walau 500MB
 export async function POST(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
   try {
-    const body = await req.json();
-    const { title, description, tags, privacyStatus, fileSize, fileType } = body;
+    const contentType = req.headers.get("content-type") || "";
 
-    const clientId = body.clientId || process.env.YOUTUBE_CLIENT_ID || "";
-    const clientSecret = body.clientSecret || process.env.YOUTUBE_CLIENT_SECRET || "";
-    const refreshToken = body.refreshToken || process.env.YOUTUBE_REFRESH_TOKEN || "";
+    let title = "";
+    let description = "";
+    let tagsStr = "";
+    let privacyStatus: "public" | "unlisted" | "private" = "public";
+    let isShorts = false;
+    let videoBuffer: Buffer | null = null;
+    let simulate = false;
 
-    if (!clientId || !clientSecret || !refreshToken) {
-      return NextResponse.json({ success: false, error: "API belum diisi" }, { status: 400 });
-    }
+    // SECURITY HARDENING: Default to server-side process.env
+    let clientId = process.env.YOUTUBE_CLIENT_ID || "";
+    let clientSecret = process.env.YOUTUBE_CLIENT_SECRET || "";
+    let refreshToken = process.env.YOUTUBE_REFRESH_TOKEN || "";
 
-    const oauth2Client = new google.auth.OAuth2(clientId, clientSecret);
-    oauth2Client.setCredentials({ refresh_token: refreshToken });
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      title = (formData.get("title") as string) || "Kajian Muslimah Cahaya Humaira";
+      description = (formData.get("description") as string) || "";
+      tagsStr = (formData.get("tags") as string) || "";
+      privacyStatus = (formData.get("privacyStatus") as any) || "public";
+      isShorts = formData.get("isShorts") === "true";
+      simulate = formData.get("simulate") === "true";
 
-    // Minta link resumable ke Google
-    const youtube = google.youtube({ version: "v3", auth: oauth2Client });
-
-    // Kita pakai fetch langsung ke Google biar dapat upload URL
-    const accessToken = (await oauth2Client.getAccessToken()).token;
-
-    const initRes = await fetch(
-      "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-          "X-Upload-Content-Length": String(fileSize),
-          "X-Upload-Content-Type": fileType || "video/mp4",
-        },
-        body: JSON.stringify({
-          snippet: {
-            title: title || "Kajian Muslimah Cahaya Humaira",
-            description: description || "",
-            tags: tags ? tags.split(",").map((t: string) => t.trim()) : ["Cahaya Humaira", "Dakwah Muslimah"],
-            categoryId: "27",
-          },
-          status: { privacyStatus: privacyStatus || "public", selfDeclaredMadeForKids: false },
-        }),
+      const file = formData.get("video") as File | null;
+      if (file) {
+        const arrayBuffer = await file.arrayBuffer();
+        videoBuffer = Buffer.from(arrayBuffer);
       }
-    );
 
-    const uploadUrl = initRes.headers.get("location");
-    if (!uploadUrl) {
-      const errText = await initRes.text();
-      return NextResponse.json({ success: false, error: "Gagal buat sesi upload: " + errText }, { status: 500 });
+      // Only override if client specifically provided a non-masked new value
+      const customClientId = formData.get("clientId") as string;
+      const customClientSecret = formData.get("clientSecret") as string;
+      const customRefreshToken = formData.get("refreshToken") as string;
+
+      if (customClientId && !customClientId.includes("••••")) clientId = customClientId;
+      if (customClientSecret && !customClientSecret.includes("••••")) clientSecret = customClientSecret;
+      if (customRefreshToken && !customRefreshToken.includes("••••")) refreshToken = customRefreshToken;
+    } else {
+      const body = await req.json();
+      title = body.title || "Kajian Muslimah Cahaya Humaira";
+      description = body.description || "";
+      tagsStr = body.tags || "";
+      privacyStatus = body.privacyStatus || "public";
+      isShorts = body.isShorts || false;
+      simulate = body.simulate || false;
+
+      if (body.clientId && !body.clientId.includes("••••")) clientId = body.clientId;
+      if (body.clientSecret && !body.clientSecret.includes("••••")) clientSecret = body.clientSecret;
+      if (body.refreshToken && !body.refreshToken.includes("••••")) refreshToken = body.refreshToken;
     }
 
-    return NextResponse.json({ success: true, uploadUrl });
-  } catch (e: any) {
-    return NextResponse.json({ success: false, error: e.message }, { status: 500 });
+    const tags = tagsStr
+      ? tagsStr.split(",").map((t: string) => t.trim())
+      : ["Cahaya Humaira", "Dakwah Sunnah", "Jambi Mengaji"];
+
+    // Simulation mode ONLY when explicitly requested by user
+    if (simulate) {
+      const dummyId = "CH_SIM_" + Math.random().toString(36).substring(2, 9);
+      return NextResponse.json({
+        success: true,
+        isSimulation: true,
+        videoId: dummyId,
+        isShorts,
+        title,
+        privacyStatus,
+        message: "SIMULASI: Mode simulasi dipilih secara eksplisit. Tidak ada video yang diunggah ke YouTube.",
+      });
+    }
+
+    const missingVariables: string[] = [];
+    if (!clientId) missingVariables.push("YOUTUBE_CLIENT_ID");
+    if (!clientSecret) missingVariables.push("YOUTUBE_CLIENT_SECRET");
+    if (!refreshToken) missingVariables.push("YOUTUBE_REFRESH_TOKEN");
+
+    if (missingVariables.length > 0) {
+      console.error("[youtube/upload] Variabel YouTube kosong:", missingVariables.join(", "));
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Upload gagal: variabel environment berikut masih kosong: ${missingVariables.join(", ")}.`,
+          missingVariables,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!videoBuffer) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "File video tidak ditemukan dalam permintaan upload.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // REAL YOUTUBE DATA API UPLOAD
+    const uploadResult = await uploadVideoToYouTube({
+      clientId,
+      clientSecret,
+      refreshToken,
+      title,
+      description,
+      tags,
+      privacyStatus,
+      isShorts,
+      videoBuffer,
+    });
+
+    return NextResponse.json({
+      success: true,
+      isSimulation: false,
+      videoId: uploadResult.videoId,
+      videoUrl: uploadResult.videoUrl,
+      isShorts: uploadResult.isShorts,
+      title,
+    });
+  } catch (error: any) {
+    const errorMsg =
+      error?.response?.data?.error?.message ||
+      error?.message ||
+      "Gagal mengunggah video ke YouTube.";
+    return NextResponse.json({ success: false, error: errorMsg }, { status: 500 });
   }
 }
